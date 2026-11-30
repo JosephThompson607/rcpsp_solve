@@ -1,0 +1,92 @@
+"""Run with: python test_rcpspsolve.py  (built RCPSPSolve module in the same folder, or pass its folder as argv[1])"""
+import os
+os.environ["PYTHON_COLORS"] = "0"#Because some reason the nice output isn't playing well with CLion
+import sys
+sys.path.append("/Users/letshopethisworks2/CLionProjects/untitled2/cmake-build-debug")
+#sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)))
+import RCPSPSolve as rs
+
+# Test instance: 6 tasks, 0 = dummy source, 5 = dummy sink, tasks 1-4 are parallel.
+#
+#        /-> 1 -\
+#   0 --+--> 2 --+--> 5
+#        \-> 3 -/ (and 4)
+#
+# One resource, capacity 2.
+N = 6
+DURATIONS = [0, 2, 3, 1, 2, 0]
+REQUESTS = [[0], [1], [1], [2], [1], [0]]
+CAPS = [2]
+PRECS = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (2, 5), (3, 5), (4, 5)]
+
+
+def make():
+    return rs.RCPSP(N, DURATIONS, REQUESTS, CAPS, PRECS)
+
+
+def snap(r):
+    """Order-insensitive snapshot of every precedence-related field."""
+    norm = lambda ll: [sorted(x) for x in ll]
+    return {
+        "prec_mat": list(r.prec_mat),
+        "t_close_mat": list(r.t_close_mat),
+        "precs": sorted(map(tuple, r.precs)),
+        "suc": norm(r.suc), "pred": norm(r.pred),
+        "dir_suc": norm(r.dir_suc), "dir_pred": norm(r.dir_pred),
+    }
+
+
+def test_load():
+    r = make()
+    assert r.N == N and list(r.task_time) == DURATIONS and list(r.capacities) == CAPS
+    # Hand-checked: task 5 has 4 direct predecessors and 0..4 as closure predecessors.
+    assert sorted(r.dir_pred[5]) == [1, 2, 3, 4]
+    assert sorted(r.pred[5]) == [0, 1, 2, 3, 4]
+    assert sorted(r.suc[0]) == [1, 2, 3, 4, 5]
+    assert r.prec_mat[1 * N + 2] == 0 and r.t_close_mat[1 * N + 2] == 0
+    print("test_load ok")
+
+
+def test_add_then_remove_same_relation():
+    r = make()
+    original = snap(r)
+    assert r.add_precedence_relation([1, 2], False) is True
+    assert r.prec_mat[1 * N + 2] == 1 and r.t_close_mat[1 * N + 2] == 1
+    assert (1, 2) in map(tuple, r.precs)
+    assert 2 in r.dir_suc[1] and 1 in r.dir_pred[2]
+    assert 2 in r.suc[1] and 1 in r.pred[2]
+    assert snap(r) != original
+
+    # Duplicate and cycle are rejected
+    assert r.add_precedence_relation([1, 2], False) is False
+    assert r.add_precedence_relation([2, 1], False) is False
+
+    r.remove_relation(1, 2, False, True)   # u, v, reverse, calc_t_close
+    assert snap(r) == original
+    print("test_add_then_remove_same_relation ok")
+
+
+def test_tracked_adds_then_reset():
+    r = make()
+    original = snap(r)
+
+    # Chain 1 -> 2 -> 3 -> 4, all tracked
+    for pair in ([1, 2], [2, 3], [3, 4]):
+        assert r.add_precedence_relation(pair, True) is True, f"problem with adding {pair}"
+
+    assert r.prec_mat[1 * N + 4] == 0          # 1 -> 4 is not a direct arc...
+    assert r.t_close_mat[1 * N + 4] == 1       # ...but is implied by the chain
+    assert sorted(r.dir_pred[4]) == [0, 3]
+    assert sorted(r.pred[4]) == [0, 1, 2, 3]
+    assert sorted(r.suc[1]) == [2, 3, 4, 5]
+
+    r.reset_added_relations()
+    assert snap(r) == original
+    print("test_tracked_adds_then_reset ok")
+
+
+if __name__ == "__main__":
+    test_load()
+    test_add_then_remove_same_relation()
+    test_tracked_adds_then_reset()
+    print("all tests passed")

@@ -3,3 +3,49 @@
 //
 
 #include "ForwardBackward.h"
+
+#include <cassert>
+#include <numeric>
+#include <utility>
+#include "serialSGS.h"
+
+ForwardBackward::ForwardBackward(RCPSP instance, std::string run_type): inst_(std::move(instance)), run_type_(std::move(run_type)), N_(instance.N) {
+    rev_inst_  = reverse_problem(inst_);
+}
+
+
+
+std::vector<int> ForwardBackward::derive_ranking(const Schedule &schedule) const {
+    std::vector<int> order(N_);
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::stable_sort(order, [&](int a, int b) {
+        return schedule.starts[a] + inst_.task_time[a]> schedule.starts[b] + inst_.task_time[b];          // latest finisher first
+    });
+    std::vector<int> ranking(N_);
+    for (int pos = 0; pos < N_; ++pos) ranking[order[pos]] = pos;
+    return ranking;
+}
+
+Schedule ForwardBackward::run(const std::vector<int>& ranking) {
+    SerialSGS fwd(inst_, run_type_);
+    SerialSGS bwd(rev_inst_, run_type_);
+
+    Schedule best = fwd.run(ranking);
+    Schedule next = best;
+    int n_sched = 0;
+    while (true) {
+        Schedule back = bwd.run(derive_ranking(next));
+        Schedule rev  = reverse_schedule(inst_, back);
+        n_sched++;
+        assert(rev.makespan <= best.makespan);       // paper's guarantee
+        if (rev.makespan >= best.makespan) break;    // no decrease: stop
+
+        Schedule next = fwd.run(derive_ranking(back));   // start times of rev as priorities
+        n_sched++;
+        assert(next.makespan <= rev.makespan);
+        best = (next.makespan < rev.makespan) ? next : rev;
+    }
+    best.nb_generated = n_sched;
+    best.method = "ForwardBackward";
+    return best;
+}

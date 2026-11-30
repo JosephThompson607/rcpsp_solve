@@ -133,3 +133,13 @@ bool validate_schedule(const RCPSP& p, const Schedule& s) {
 
     return finish_report();
 }
+
+
+Schedule reverse_schedule(const RCPSP& original, const Schedule& rev) {
+    Schedule s;
+    s.makespan = rev.makespan;
+    s.starts.resize(original.N);
+    for (int i = 0; i < original.N; ++i)
+        s.starts[i] = rev.makespan - rev.starts[i] - original.task_time[i];
+    return s;
+}

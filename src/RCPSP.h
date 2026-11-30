@@ -21,15 +21,26 @@ struct RCPSP {
     std::vector<std::vector<int>> dir_suc;
 
     RCPSP() = default;
+
+    RCPSP reverse();
+
     explicit RCPSP(int jobs, std::vector<int>& durations, std::vector<std::vector<int>> &resource_requests, std::vector<int>& capacities, std::vector<std::pair<int, int>>& precedence_constraints);
 
+
+
+    void print(bool print_prec_mat=false) const;
+    void remove_relation(int u, int v, bool reverse, bool calc_t_close=false);
+    void reset_added_relations();
+
+    void clear_tracking();
+    bool add_precedence_relation(std::vector<int> prec, bool track);
+private:
     void add_relation(int u, int v, bool reverse);
-
-    void print(bool print_prec_mat) const;
-
-
+    void update_prec_and_suc(const std::vector<int> &new_pred, const std::vector<int> &new_suc);
+    std::vector<int> flipped_;//Tracks what relationships were added to the t_close matrix
+    std::vector<int> added_edges_;//Tracks the directly added edges
 };
 RCPSP from_psplib(const std::string &filepath);
-
+RCPSP reverse_problem(const RCPSP& p) ;
 
 #endif //RCPSP_H

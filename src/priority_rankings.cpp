@@ -58,7 +58,7 @@ std::vector<int> task_number_ranking(const RCPSP&rcpsp) {
 }
 
 
-std::vector<int> n_suc_ranking(const RCPSP&rcpsp, bool order) {
+std::vector<int> n_suc_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
     std::vector<int> indices(rcpsp.N);
     std::iota( indices.begin(), indices.end(), 0 );
@@ -73,7 +73,7 @@ std::vector<int> n_suc_ranking(const RCPSP&rcpsp, bool order) {
 
     return ranking;
 }
-std::vector<int> n_pred_ranking(const RCPSP&rcpsp, bool order) {
+std::vector<int> n_pred_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
     std::vector<int> indices(rcpsp.N);
     std::iota( indices.begin(), indices.end(), 0 );
@@ -105,7 +105,7 @@ std::vector<int>  get_positional_weight(const RCPSP &rcpsp) {
     return weights;
 }
 
-std::vector<int>  pw_ranking(const RCPSP&rcpsp, bool order) {
+std::vector<int>  pw_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
 
     //Gets the positional weight for each task
@@ -143,7 +143,7 @@ std::vector<int>  get_reverse_positional_weight(const RCPSP &rcpsp) {
 }
 
 
-std::vector<int>  rpw_ranking(const RCPSP&rcpsp, bool order) {
+std::vector<int>  rpw_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
 
     //Gets the positional weight for each task
@@ -164,7 +164,7 @@ std::vector<int>  rpw_ranking(const RCPSP&rcpsp, bool order) {
     return ranking;
 }
 
-std::vector<int> n_parents_ranking(const RCPSP&rcpsp, bool order) {
+std::vector<int> n_parents_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
     std::vector<int> indices(rcpsp.N);
     std::iota( indices.begin(), indices.end(), 0 );
@@ -180,7 +180,7 @@ std::vector<int> n_parents_ranking(const RCPSP&rcpsp, bool order) {
     return ranking;
 }
 
-std::vector<int> n_children_ranking(const RCPSP&rcpsp, bool order) {
+std::vector<int> n_children_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
     std::vector<int> indices(rcpsp.N);
     std::iota( indices.begin(), indices.end(), 0 );
@@ -208,7 +208,7 @@ std::vector<int> random_ranking(const RCPSP&rcpsp, std::mt19937& rng) {
     return ranking;
 }
 
-std::vector<int> lft_ranking(const RCPSP&rcpsp, const CriticalPathInfo& cp, bool order) {
+std::vector<int> lft_ranking(const RCPSP&rcpsp, const CriticalPathInfo& cp, const bool order) {
 
     std::vector<int> ranking(rcpsp.N);
     std::vector<int> indices(rcpsp.N);
@@ -228,8 +228,8 @@ std::vector<int> lft_ranking(const RCPSP&rcpsp, const CriticalPathInfo& cp, bool
 
 }
 // Convenience overload: computes the critical path info if you don't have it.
-std::vector<int> lft_ranking(const RCPSP& rcpsp, const int ub=-1, bool order) {
-    return lft_ranking(rcpsp, critical_path_info(rcpsp, ub));
+std::vector<int> lft_ranking(const RCPSP& rcpsp, const int ub, const bool order) {
+    return lft_ranking(rcpsp, critical_path_info(rcpsp, ub), order);
 }
 std::vector<int> lst_ranking(const RCPSP&rcpsp, const CriticalPathInfo& cp, bool order) {
 
@@ -278,11 +278,11 @@ std::vector<int> mslk_ranking(const RCPSP&rcpsp, const CriticalPathInfo& cp, boo
         return a <b;
     });
    if(order)return indices;
-    else{ for (int rank = 0; rank < indices.size(); ++rank) {
+     for (int rank = 0; rank < indices.size(); ++rank) {
         ranking[indices[rank]] = rank;
-    }}
+    }
     return ranking;
 }
-std::vector<int> mslk_ranking(const RCPSP&rcpsp, const int ub=-1, bool order) {
+std::vector<int> mslk_ranking(const RCPSP&rcpsp, const int ub, bool order) {
     return lst_ranking(rcpsp, critical_path_info(rcpsp, ub));
 }

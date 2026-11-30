@@ -24,18 +24,7 @@
 
 
 
-// Event for scheduling. `start` is the time of the event, `act_start` are the
-// activities starting at that time, `act_end` the activities ending at that time,
-// and `caps` the resource capacities available from this event until the next one.
-struct SEvent {
-    int start;
-    std::set<int> act_start;
-    std::set<int> act_end;
-    std::vector<int> caps;
 
-    SEvent(int time, std::set<int> a_start, std::set<int> a_end, std::vector<int> c)
-        : start(time), act_start(std::move(a_start)), act_end(std::move(a_end)), caps(std::move(c)) {}
-};
 
 std::ostream& operator<<(std::ostream& os, const SEvent& e);
 
@@ -43,8 +32,8 @@ class SerialSGS {
 public:
     // task_priorities[t]: lower value = scheduled earlier among tasks with the same
     // number of (transitive) predecessors. Throws std::invalid_argument on size mismatch.
-    explicit SerialSGS (RCPSP  instance, const std::string& run_type = "basic", bool bidirectional=false);
-
+    explicit SerialSGS (RCPSP  instance, const std::string& run_type = "update");
+    void reverse();
 
     [[nodiscard]] const std::vector<int>& hoff_code() const { return hoff_code_; }
 
@@ -55,18 +44,19 @@ public:
 
     void add_new_available(int task, std::vector<int> &eligible_tasks);
 
-    int select_task() const;
+    int pq_selection();
 
     void update_eligible(int task);
 
-    void get_all_available(const std::vector<int>& task_priorities);
+    void pq_setup(const std::vector<int>& task_priorities);
 
     void release_successors(int task);
 
-
+    Schedule repair_setup(const std::vector<int> &task_priorities, std::vector<int> starts) ;
 
     [[nodiscard]] Schedule run_reactive(const std::vector<int> &task_priorities);
-
+    Schedule run_repair(const std::vector<int> &task_priorities, Schedule &sc, const std::vector<int> &assigned);
+    void pq_partial_setup(const std::vector<int> & task_priorities , const std::vector<int> & assigned);
 private:
     RCPSP inst_;
     std::string run_type_;
@@ -75,7 +65,6 @@ private:
 
     std::vector<int> heads_;  // earliest allowed start from precedence
     std::vector<int> starts_;
-    bool bidirectional_;
     std::vector<int> elig_;
     std::priority_queue<int, std::vector<int>, std::greater<>> pq;
     std::vector<int> ranking_; //index: task value: ranking

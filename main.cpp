@@ -5,12 +5,14 @@
 #include "src/RCPSP.h"
 #include "src/priority_rankings.h"
 #include "src/priority_solve.h"
+#include "src/ForwardBackward.h"
 // TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 int main() {
     int jobs = 10;
     std::string fp = "/Users/letshopethisworks2/Documents/phd_paper_material/ResourceConstraintedscheduling/j30/j301_1.sm";
+    std::cout << "doing priority ranking" << std::endl;
     RCPSP inst = from_psplib(fp);
-    std::vector< Schedule> scheds = generate_priority_ranking_solutions(inst, 100, 31);
+    std::vector< Schedule> scheds = generate_priority_ranking_solutions(inst, 2, 31);
     for(int i = 0; i < scheds.size(); i++) {
         Schedule sched = scheds[i];
         sched.print();
@@ -18,6 +20,16 @@ int main() {
         if(val == false) {
             std::cout<<"Schedule is not valid"<<std::endl;
         }
+    }
+    std::cout << "doing forward backwards"<< std::endl;
+
+    ForwardBackward fb = ForwardBackward(inst);
+
+    Schedule fb_sched = fb.run(descending_task_time_ranking(inst));
+    fb_sched.print();
+    bool val = validate_schedule(inst, fb_sched);
+    if(val == false) {
+        std::cout<<"Schedule is not valid"<<std::endl;
     }
 
 

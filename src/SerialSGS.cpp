@@ -50,13 +50,15 @@ std::ostream& operator<<(std::ostream& os, const SEvent& e) {
 
 
 
-SerialSGS::SerialSGS(RCPSP  instance,const std::string& run_type , const bool bidirectional)
-    : inst_(std::move(instance)), run_type_(run_type), bidirectional_(bidirectional) {
+SerialSGS::SerialSGS(RCPSP  instance, const std::string& run_type )
+    : inst_(std::move(instance)), run_type_(run_type) {
+
 
 }
 
-
-
+void SerialSGS::reverse() {
+  inst_ =  reverse_problem(inst_);
+}
 
 
 int SerialSGS::dur(int t) const { return inst_.task_time[idx(t)]; }
@@ -207,7 +209,7 @@ void SerialSGS::add_new_available( const int task, std::vector<int> &eligible_ta
 
 }
 
-void SerialSGS::get_all_available(const std::vector<int> & task_priorities) {
+void SerialSGS::pq_setup(const std::vector<int> & task_priorities) {
     const auto n = static_cast<std::size_t>(inst_.N);
     ranking_ = task_priorities;
     order_.resize(n);                      // order[rank] = task
@@ -221,14 +223,25 @@ void SerialSGS::get_all_available(const std::vector<int> & task_priorities) {
 }
 
 void SerialSGS::release_successors(const int task) {
-    for (const int j : inst_.dir_suc[task])
-        if (--hoff_code_[j] == 0) pq.push(ranking_[j]);
+    //Updates the hoffman code of succesors and adds them to the q if they can be release
+    for (const int j : inst_.dir_suc[task]) {
+        hoff_code_[j] -= 1;
+        if (hoff_code_[j] == 0) pq.push(ranking_[j]);
+    }
+
 }
 
-int SerialSGS::select_task() const {
+int SerialSGS::pq_selection() {
+    //Schedule first available task
     const int task = order_[pq.top()];
+    //remove it from eligible tasks
+    pq.pop();
+    //update and add successors
+    release_successors(task);
     return task;
+
 }
+
 
 Schedule SerialSGS::run_reactive(const std::vector<int> &task_priorities) {
     //Sort by availability and number of tasks
@@ -237,8 +250,7 @@ Schedule SerialSGS::run_reactive(const std::vector<int> &task_priorities) {
         throw std::invalid_argument("instance / priority sizes do not match `N`");
 
     //Populate availale tasks and hoffman code
-    get_all_available(task_priorities);
-                  // order[rank] = task
+    pq_setup(task_priorities);
     heads_.assign(n, 0);
     starts_.assign(n, 0);
 
@@ -247,14 +259,66 @@ Schedule SerialSGS::run_reactive(const std::vector<int> &task_priorities) {
     el.emplace_back(0, std::set<int>{}, std::set<int>{}, inst_.capacities);
 
     int makespan = 0;
-    while (!pq.empty()) {
-        const int task = select_task();
-        pq.pop();
+    int n_schedule =0;
+    while (n_schedule< n) {
+        const int task = pq_selection();
         schedule_task(makespan, el, task);
-        release_successors(task);
+        n_schedule++;
     }
-    return Schedule{.makespan = makespan, .starts = starts_};
+    return Schedule{.makespan = makespan, .starts = starts_,.events=el, .n_scheduled =  n_schedule};
 }
+
+// Schedule SerialSGS::repair_setup(const std::vector<int> &task_priorities, std::vector<int> starts) {
+//
+//     //Populate availale tasks and hoffman code
+//     pq_setup(task_priorities);
+//     heads_.assign(inst_.N, 0);
+//     starts_.assign(inst_.N, 0);
+//
+//     std::vector<SEvent> el;
+//     el.reserve(2 * inst_.N + 2);
+//     el.emplace_back(0, std::set<int>{}, std::set<int>{}, inst_.capacities);
+//     return el;
+//
+// }
+// Sets up priority queue for partial solution
+void SerialSGS::pq_partial_setup(const std::vector<int> & task_priorities , const std::vector<int> & assigned) {
+    const auto n = static_cast<std::size_t>(inst_.N);
+    ranking_ = task_priorities;
+    order_.resize(n);                      // order[rank] = task
+    for (int t = 0; t < n; ++t) order_[ranking_[t]] = t;
+    hoff_code_.resize(inst_.N);
+    pq = {}; //Stores available tasks by ranking
+    for (int i = 0; i < inst_.N; i++) {
+        int unassigned = 0;
+        for (const int pred:inst_.pred[i]) { //Counts the number of tasks that aren't already assigned
+            if (!assigned[pred]) unassigned++;
+        }
+        hoff_code_[i] = unassigned; //Hoff code is number of unassigned tasks
+        if (hoff_code_[i] == 0) pq.push(ranking_[i]);
+    }
+}
+
+void process_schedule(Schedule & sc, const std::vector<int> & assigned) {
+
+}
+Schedule SerialSGS::run_repair(const std::vector<int> &task_priorities, Schedule& sc, const std::vector<int> &assigned) {
+    //Sort by availability and number of tasks
+    const auto n = static_cast<std::size_t>(inst_.N);
+    if (inst_.task_time.size() != n || inst_.resource_requests.size() != n ||task_priorities.size() != n ||sc.starts.size() != n)
+        throw std::invalid_argument("instance / priority sizes do not match `N`");
+    int n_schedule = sc.n_scheduled;
+    pq_partial_setup(task_priorities, assigned);
+    while (n_schedule< n) {
+        const int task = pq_selection();
+        schedule_task(sc.makespan, sc.events, task);
+        n_schedule++;
+    }
+    return sc;
+}
+
+
+
 
 
 
