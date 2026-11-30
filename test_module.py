@@ -26,13 +26,13 @@ def make():
 
 def snap(r):
     """Order-insensitive snapshot of every precedence-related field."""
-    norm = lambda ll: [sorted(x) for x in ll]
+
     return {
         "prec_mat": list(r.prec_mat),
         "t_close_mat": list(r.t_close_mat),
         "precs": sorted(map(tuple, r.precs)),
-        "suc": norm(r.suc), "pred": norm(r.pred),
-        "dir_suc": norm(r.dir_suc), "dir_pred": norm(r.dir_pred),
+        "suc": r.suc, "pred": r.pred,
+        "dir_suc": r.dir_suc, "dir_pred": r.dir_pred,
     }
 
 
@@ -84,9 +84,18 @@ def test_tracked_adds_then_reset():
     assert snap(r) == original
     print("test_tracked_adds_then_reset ok")
 
+def test_get_set_tt():
+    r = make()
+
+    assert r.get_tt(2 )==3, 'unexpected task time for task 2'
+    r.set_tt(2,10)
+    assert r.get_tt(2) ==10, 'overwrite did not work'
+    print("test get/set task times ok")
+
 
 if __name__ == "__main__":
     test_load()
     test_add_then_remove_same_relation()
     test_tracked_adds_then_reset()
+    test_get_set_tt()
     print("all tests passed")

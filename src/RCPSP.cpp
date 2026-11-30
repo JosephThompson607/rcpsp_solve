@@ -53,7 +53,7 @@ std::vector<int> transitive_closure(const std::vector<int>& prec_mat, int N) {
 
 RCPSP::RCPSP(int jobs, std::vector<int>&durations, std::vector<std::vector<int> >& resource_requests, std::vector<int>& capacities, std::vector<std::pair<int, int> >& precedence_constraints):
 N(jobs), task_time(durations), resource_requests(resource_requests), capacities(capacities),
-      prec_mat(jobs * jobs, 0), dir_suc(jobs), dir_pred(jobs)
+      precedence_relations(jobs * jobs, 0), dir_suc(jobs), dir_pred(jobs)
 {
 
 
@@ -63,7 +63,7 @@ N(jobs), task_time(durations), resource_requests(resource_requests), capacities(
 
 
     // Transitive closure (Warshall); column sums = number of transitive predecessors.
-    t_close_mat = transitive_closure(prec_mat, N);
+    t_close_mat = transitive_closure(precedence_relations, N);
     suc = all_successors(t_close_mat, N);
     pred = all_predecessors(t_close_mat, N);
 
@@ -79,7 +79,7 @@ void RCPSP::add_relation(int u, int v, bool reverse) {
     }
 
     precs.emplace_back(u, v);
-    prec_mat[u * N + (v )] = 1;
+    precedence_relations[u * N + (v )] = 1;
     dir_suc[u ].push_back(v );
     dir_pred[v ].push_back(u );
 }
@@ -109,7 +109,7 @@ void RCPSP::print(bool print_prec_mat ) const {
         std::cout << std::endl << "Precedence matrix: " << std::endl;
         for (int i = 0; i < N; ++i) {
             for (int j = 0; j < N; ++j) {
-                std::cout << prec_mat[i * N + j] << " ";
+                std::cout << precedence_relations[i * N + j] << " ";
             }
             std::cout << std::endl;
         }
@@ -263,7 +263,7 @@ RCPSP reverse_problem(const RCPSP& p) {
     // Transpose the matrices: rev[j][i] = orig[i][j].
     for (int i = 0; i < N; ++i)
         for (int j = 0; j < N; ++j) {
-            q.prec_mat[static_cast<std::size_t>(j) * N + i]    = p.prec_mat[static_cast<std::size_t>(i) * N + j];
+            q.precedence_relations[static_cast<std::size_t>(j) * N + i]    = p.precedence_relations[static_cast<std::size_t>(i) * N + j];
             q.t_close_mat[static_cast<std::size_t>(j) * N + i] = p.t_close_mat[static_cast<std::size_t>(i) * N + j];
         }
 
@@ -361,7 +361,7 @@ void RCPSP::remove_relation(int u, int v, bool reverse, bool calc_t_close) {
     bool found = false;
     for (int i = (int)precs.size() - 1; i >= 0; --i) {
         if (precs[i].first == u && precs[i].second == v) {
-            prec_mat[u * N + v] = 0;
+            precedence_relations[u * N + v] = 0;
             precs.erase(precs.begin() + i);
             found = true;
             break;
@@ -372,12 +372,13 @@ void RCPSP::remove_relation(int u, int v, bool reverse, bool calc_t_close) {
     erase_last(dir_suc[u], v);
     erase_last(dir_pred[v], u);
     if (calc_t_close) {
-        t_close_mat = transitive_closure(prec_mat, N);
+        t_close_mat = transitive_closure(precedence_relations, N);
         suc = all_successors(t_close_mat, N);
         pred = all_predecessors(t_close_mat, N);
     }
 
 }
+
 
 
 void RCPSP::reset_added_relations() {
@@ -399,5 +400,16 @@ void RCPSP::reset_added_relations() {
 void RCPSP::clear_tracking() {
     flipped_.clear();
     added_edges_.clear();
+}
+
+void RCPSP::set_tt(const int task, const int time) {
+    task_time[task] = time;
+}
+
+
+int RCPSP::get_tt(const int task) const {
+
+    return task_time[task];
+
 }
 

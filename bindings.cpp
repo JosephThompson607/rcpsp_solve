@@ -52,7 +52,7 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def_readonly("resource_requests", &RCPSP::resource_requests)
         .def_readonly("capacities", &RCPSP::capacities)
         .def_readonly("precs", &RCPSP::precs)
-        .def_readonly("prec_mat", &RCPSP::prec_mat)
+        .def_readonly("prec_mat", &RCPSP::precedence_relations)
         .def_readonly("t_close_mat", &RCPSP::t_close_mat)
         .def_readonly("suc", &RCPSP::suc)
         .def_readonly("pred", &RCPSP::pred)
@@ -64,7 +64,9 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def("reset_added_relations", &RCPSP::reset_added_relations)
         .def("clear_tracking", &RCPSP::clear_tracking)
         .def("add_precedence_relation", &RCPSP::add_precedence_relation,
-             py::arg("prec"), py::arg("track"));
+             py::arg("prec"), py::arg("track"))
+        .def("get_tt", &RCPSP::get_tt, py::arg("task"))
+      .def("set_tt", &RCPSP::set_tt, py::arg("task"), py::arg("time"));
 
     // ---------------------------------------------------------------- SEvent / Schedule
     py::class_<SEvent>(m, "SEvent")

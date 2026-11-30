@@ -13,7 +13,7 @@ struct RCPSP {
     std::vector<std::vector<int>> resource_requests;         // resource_requests[task][resource]
     std::vector<int> capacities;                             // capacities[resource]
     std::vector<std::pair<int, int>> precs; // (predecessor, successor)
-    std::vector<int> prec_mat; //Precedence matrix
+    std::vector<int> precedence_relations; //Precedence matrix
     std::vector<int> t_close_mat;
     std::vector<std::vector<int>> suc;
     std::vector<std::vector<int>> pred;
@@ -31,8 +31,9 @@ struct RCPSP {
     void print(bool print_prec_mat=false) const;
     void remove_relation(int u, int v, bool reverse, bool calc_t_close=false);
     void reset_added_relations();
-
     void clear_tracking();
+    void set_tt(int task, int time);
+    int get_tt(int task) const;
     bool add_precedence_relation(std::vector<int> prec, bool track);
 private:
     void add_relation(int u, int v, bool reverse);
