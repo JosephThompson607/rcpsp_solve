@@ -9,9 +9,9 @@
 
 struct CriticalPathInfo {
     int f_len = 0;          // critical path length (= precedence-only makespan bound)
-    std::vector<int> early_start;  // heads[i]: earliest start of i considering precedence only
+    std::vector<int> heads;  // heads[i]: earliest start of i considering precedence only
     std::vector<int> early_finish;
-    std::vector<int> tails;  //cumulative time of successors
+    std::vector<float> tails;  //cumulative time of successors
     std::vector<int> late_start;
     std::vector<int> late_finish;
     std::vector<int> path;   // one critical path, in precedence order
@@ -43,4 +43,12 @@ std::size_t idx(int i);
 
 // All bounds at once (computes the critical path only once).
 [[nodiscard]] LowerBounds compute_lower_bounds(const RCPSP& p);
+void calc_pw(const RCPSP &rcpsp, std::vector<int>& weights, int i);
+void calc_rpw(const RCPSP &rcpsp, std::vector<int>& weights, int i);
+std::pair<std::vector<float>, std::vector<int>> correct_tails_pw(const RCPSP &rcpsp, std::vector<float> &tails,
+                                                                const std::vector<int> &new_parents,
+                                                                const std::vector<int> &topo_pos, std::vector<int> &pw) ;
+std::pair<std::vector<float>, std::vector<int>> correct_heads_rpw(const RCPSP &rcpsp, std::vector<float> &heads,
+                                                              const std::vector<int> &new_children,
+                                                              const std::vector<int> &topo_pos, std::vector<int> &rpw);
 #endif //LBS_H

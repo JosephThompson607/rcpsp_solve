@@ -81,27 +81,43 @@ std::vector<int>get_topo_sort(const std::vector<std::vector<int>>& dir_preds, co
 //     //           heads[i] + task_time[i] + tails[i] = longest path through i
 //     std::vector<int> path;   // one critical path, in precedence order
 // };
+
+
+int calc_tail(const RCPSP& p, const std::vector<float>& tails, int node) {
+    float best = 0;
+    for (int suc : p.dir_suc[node]) {
+        best = std::max(best,  tails[suc]+ p.task_time[suc]);
+    }
+    return best;
+}
+int calc_head(const RCPSP& p, const std::vector<float>& heads, int node) {
+    float best = 0;
+    for (int pred : p.dir_pred[node]) {
+        best = std::max(best, heads[pred] + p.task_time[pred]);
+    }
+    return best ;
+}
 CriticalPathInfo critical_path_info(const RCPSP& p, int ub = -1) {
     //Calculates heads, tails, and critical path
     int N = p.N;
     std::vector<int> top_sort = get_topo_sort(p.dir_pred,p.dir_suc);
     CriticalPathInfo cp;
-    cp.early_start.assign(N, 0);
+    cp.heads.assign(N, 0);//Earliest start time
     cp.early_finish.assign(N, 0);
-    cp.tails.assign(N, 0);
+    cp.tails.assign(N, 0.0);
     cp.f_len =0;
     std::vector<int> best_pred(N, -1);
     int last = -1;
     for (int node : top_sort) {
-        const int finish = cp.early_start[node] + p.task_time[node];
+        const int finish = cp.heads[node] + p.task_time[node];
         cp.early_finish[node] = finish;
         if (cp.f_len <= finish) {
             last = node;
             cp.f_len = finish;
         }
         for (int suc : p.dir_suc[node]) {
-            if (cp.early_start[suc] <= finish) {
-                cp.early_start[suc] = finish;
+            if (cp.heads[suc] <= finish) {
+                cp.heads[suc] = finish;
                best_pred[suc] = node;
             }
         }
@@ -117,12 +133,68 @@ CriticalPathInfo critical_path_info(const RCPSP& p, int ub = -1) {
     std::reverse(cp.path.begin(), cp.path.end());
     //calculates tails
     for (int node : std::views::reverse(top_sort)) {
-        int best = 0;
-        for (int suc : p.dir_suc[node]) best = std::max(best, p.task_time[node] + cp.tails[suc]);
-        cp.tails[node] = best;
+        cp.tails[node] = calc_tail(p, cp.tails , node);
         cp.late_finish[node] = end - cp.tails[node];
         cp.late_start[node] = cp.late_finish[node] - p.task_time[node];
     }
     return cp;
 }
+void calc_pw(const RCPSP &rcpsp, std::vector<int>& weights, int i) {
+    weights[i] = rcpsp.task_time[i]; // Own weight
+    //Iterates through the transitive closure matrix and adds to weights
+    for (const auto &suc : rcpsp.suc[i]) {
+        weights[i] += rcpsp.task_time[suc];
+    }
+}
 
+void calc_rpw(const RCPSP &rcpsp, std::vector<int>& weights, int i) {
+    weights[i] = rcpsp.task_time[i]; // Own weight
+    //Iterates through the transitive closure matrix and adds to weights
+    for (const auto &pred : rcpsp.pred[i]) {
+        weights[i] += rcpsp.task_time[pred];
+    }
+}
+
+
+//updates tails information for nodes upstream of an added edge
+std::pair<std::vector<float>, std::vector<int>> correct_tails_pw(const RCPSP &rcpsp, std::vector<float> &tails,
+                                                                const std::vector<int> &new_parents,
+                                                                const std::vector<int> &topo_pos, std::vector<int> &pw) {
+    std::vector<char> seen(rcpsp.N, 0);
+    std::vector<int> todo;
+    for (int s : new_parents) {
+        if (!seen[s]) { seen[s] = 1; todo.push_back(s); }
+        for (int p : rcpsp.pred[s])
+            if (!seen[p]) { seen[p] = 1; todo.push_back(p); }
+    }
+    // tails depend on successors, so process later tasks first
+    std::sort(todo.begin(), todo.end(),
+              [&](int a, int b) { return topo_pos[a] > topo_pos[b]; });
+    for (int t : todo) {
+
+        calc_tail(rcpsp, tails, t);
+        calc_pw(rcpsp, pw, t);
+    }
+    return {tails, pw};
+}
+//updates heads information for nodes downstream of an added edge
+std::pair<std::vector<float>, std::vector<int>> correct_heads_rpw(const RCPSP &rcpsp, std::vector<float> &heads,
+                                                              const std::vector<int> &new_children,
+                                                              const std::vector<int> &topo_pos, std::vector<int> &rpw) {
+    std::vector<char> seen(rcpsp.N, 0);
+    std::vector<int> todo;
+    for (int j : new_children) {
+        if (!seen[j]) {
+            seen[j] = 1; todo.push_back(j);
+        }
+        for (int s : rcpsp.suc[j]) if (!seen[s]) { seen[s] = 1;
+
+            todo.push_back(s); }
+    }
+    std::sort(todo.begin(), todo.end(), [&](int a, int b){ return topo_pos[a] < topo_pos[b]; });
+    for (const int t : todo) {
+        calc_head(rcpsp, heads,t);
+        calc_rpw(rcpsp, rpw, t);
+    }
+    return {heads, rpw};
+}

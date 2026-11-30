@@ -10,6 +10,8 @@
 #include "RCPSP.h"
 
 std::vector<int> pw_ranking(const RCPSP &rcpsp, bool order= false);
+std::vector<int>  get_positional_weight(const RCPSP &rcpsp);
+std::vector<int>  get_reverse_positional_weight(const RCPSP &rcpsp);
 std::vector<int> rpw_ranking(const RCPSP &rcpsp, bool order=false);
 std::vector<int> task_number_ranking(const RCPSP&rcpsp);
 std::vector<int> inverse_task_number_ranking(const RCPSP&rcpsp);

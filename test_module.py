@@ -2,7 +2,7 @@
 import os
 os.environ["PYTHON_COLORS"] = "0"#Because some reason the nice output isn't playing well with CLion
 import sys
-sys.path.append("/Users/letshopethisworks2/CLionProjects/untitled2/cmake-build-debug")
+sys.path.append("./cmake-build-debug")
 #sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)))
 import RCPSPSolve as rs
 

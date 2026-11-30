@@ -23,7 +23,7 @@ PYBIND11_MODULE(RCPSPSolve, m) {
     py::class_<CriticalPathInfo>(m, "CriticalPathInfo")
         .def(py::init<>())
         .def_readonly("f_len", &CriticalPathInfo::f_len)
-        .def_readonly("early_start", &CriticalPathInfo::early_start)
+        .def_readonly("early_start", &CriticalPathInfo::heads)
         .def_readonly("early_finish", &CriticalPathInfo::early_finish)
         .def_readonly("tails", &CriticalPathInfo::tails)
         .def_readonly("late_start", &CriticalPathInfo::late_start)
@@ -102,6 +102,40 @@ PYBIND11_MODULE(RCPSPSolve, m) {
              py::call_guard<py::gil_scoped_release>());
 
     // ---------------------------------------------------------------- Rankings
+      m.def("get_positional_weight", &get_positional_weight,
+              "Get positional weight for each task",
+              py::arg("rcpsp"),
+              R"pbdoc(
+                  Get positional weight for each task (own task time plus task times of all successors)
+
+                  Parameters:
+                  -----------
+                  rcpsp : RCPSP
+                      The resource scheduling problem instance
+
+                  Returns:
+                  --------
+                  list of int
+                      Positional weight for each task
+                  )pbdoc");
+
+      m.def("get_reverse_positional_weight", &get_reverse_positional_weight,
+                      "Get reverse positional weight for each task",
+                      py::arg("rcpsp"),
+                      R"pbdoc(
+                      Get reverse positional weight for each task (own task time plus task times of all predecessors)
+
+                      Parameters:
+                      -----------
+                      rcpsp : RCPSP
+                          The resource constrained scheduling problem
+
+                      Returns:
+                      --------
+                      list of int
+                          Reverse positional weight for each task
+                      )pbdoc");
+
     m.def("pw_ranking", static_cast<RankFn>(&pw_ranking),
           py::arg("rcpsp"), py::arg("order") = false);
     m.def("rpw_ranking", static_cast<RankFn>(&rpw_ranking),
@@ -136,4 +170,36 @@ PYBIND11_MODULE(RCPSPSolve, m) {
           py::arg("rcpsp"), py::arg("cp"), py::arg("order") = false);
     m.def("mslk_ranking", static_cast<RankUbFn>(&mslk_ranking),
           py::arg("rcpsp"), py::arg("ub") = -1, py::arg("order") = false);
+
+      // ---------------------------------------------------------------- Edge update  functions
+
+      m.def("correct_heads_rpw",
+                    [](const RCPSP& rcpsp,
+                       std::vector<float>& heads,
+                       const std::vector<int>& new_children,
+                       const std::vector<int>& topo_pos,
+                       std::vector<int>& rpw) {
+                        return correct_heads_rpw(rcpsp, heads, new_children, topo_pos, rpw);
+                    },
+                    "Correct head values after adding precedence edges",
+                    py::arg("rcpsp"),
+                    py::arg("heads"),
+                    py::arg("new_children"),
+                    py::arg("topo_pos"),
+                    py::arg("rpw"));
+
+      m.def("correct_tails_pw",
+            [](const RCPSP& rcpsp,
+               std::vector<float>& tails,
+               const std::vector<int>& new_parents,
+               const std::vector<int>& topo_pos,
+               std::vector<int>& pw){
+                return correct_tails_pw(rcpsp, tails, new_parents, topo_pos, pw);
+            },
+            "Correct tail values after adding precedence edges",
+            py::arg("rcpsp"),
+            py::arg("tails"),
+            py::arg("new_parents"),
+            py::arg("topo_pos"),
+            py::arg("pw"));
 }

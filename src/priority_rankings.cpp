@@ -89,14 +89,14 @@ std::vector<int> n_pred_ranking(const RCPSP&rcpsp, const bool order) {
     return ranking;
 }
 
-void calc_pw(const RCPSP &rcpsp, std::vector<int>& weights, int i) {
-    weights[i] = rcpsp.task_time[i]; // Own weight
-    //Iterates through the transitive closure matrix and adds to weights
-    for (const auto &suc : rcpsp.suc[i]) {
-        weights[i] += rcpsp.task_time[suc];
-    }
-}
-
+// void calc_pw(const RCPSP &rcpsp, std::vector<int>& weights, int i) {
+//     weights[i] = rcpsp.task_time[i]; // Own weight
+//     //Iterates through the transitive closure matrix and adds to weights
+//     for (const auto &suc : rcpsp.suc[i]) {
+//         weights[i] += rcpsp.task_time[suc];
+//     }
+// }
+//
 std::vector<int>  get_positional_weight(const RCPSP &rcpsp) {
     std::vector<int> weights(rcpsp.N);
     for (int i = 0; i < rcpsp.N; ++i) {
@@ -126,14 +126,14 @@ std::vector<int>  pw_ranking(const RCPSP&rcpsp, const bool order) {
     return ranking;
 }
 
-void calc_rpw(const RCPSP &rcpsp, std::vector<int>& weights, int i) {
-    weights[i] = rcpsp.task_time[i]; // Own weight
-    //Iterates through the transitive closure matrix and adds to weights
-    for (const auto &pred : rcpsp.pred[i]) {
-        weights[i] += rcpsp.task_time[pred];
-    }
-}
-
+// void calc_rpw(const RCPSP &rcpsp, std::vector<int>& weights, int i) {
+//     weights[i] = rcpsp.task_time[i]; // Own weight
+//     //Iterates through the transitive closure matrix and adds to weights
+//     for (const auto &pred : rcpsp.pred[i]) {
+//         weights[i] += rcpsp.task_time[pred];
+//     }
+// }
+//
 std::vector<int>  get_reverse_positional_weight(const RCPSP &rcpsp) {
     std::vector<int> weights(rcpsp.N);
     for (int i = 0; i < rcpsp.N; ++i) {
