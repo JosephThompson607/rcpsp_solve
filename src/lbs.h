@@ -17,12 +17,13 @@ struct CriticalPathInfo {
     std::vector<int> path;   // one critical path, in precedence order
 };
 
-struct LowerBounds {
-    int critical_path = 0;
-    int resource = 0;
-    int critical_sequence = 0;
-    int best = 0; // max of the above
+
+struct BasicBounds {
+    CriticalPathInfo cp;
+    int lb;
+    std::string source_name;
 };
+
 
 // Critical path (CPM) with heads, tails and one critical path.
 [[nodiscard]] CriticalPathInfo critical_path_info(const RCPSP& p, int ub);
@@ -42,7 +43,8 @@ std::size_t idx(int i);
 [[nodiscard]] int critical_sequence_bound(const RCPSP& p, const CriticalPathInfo& cp); // reuses a computed critical path
 
 // All bounds at once (computes the critical path only once).
-[[nodiscard]] LowerBounds compute_lower_bounds(const RCPSP& p);
+[[nodiscard]] BasicBounds compute_basic_lbs(const RCPSP& p);
+int basic_lb(const RCPSP& p);
 void calc_pw(const RCPSP &rcpsp, std::vector<int>& weights, int i);
 void calc_rpw(const RCPSP &rcpsp, std::vector<int>& weights, int i);
 std::pair<std::vector<float>, std::vector<int>> correct_tails_pw(const RCPSP &rcpsp, std::vector<float> &tails,

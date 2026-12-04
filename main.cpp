@@ -9,9 +9,10 @@
 // TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 int main() {
     int jobs = 10;
-    std::string fp = "/Users/letshopethisworks2/Documents/phd_paper_material/ResourceConstraintedscheduling/j30/j301_1.sm";
+    std::string fp = "/Users/letshopethisworks2/Documents/phd_paper_material/ResourceConstraintedscheduling/j30/j302_7.sm";
     std::cout << "doing priority ranking" << std::endl;
     RCPSP inst = from_psplib(fp);
+    auto warnings = validate_problem(inst);
     std::vector< Schedule> scheds = generate_priority_ranking_solutions(inst, 2, 31);
     for(int i = 0; i < scheds.size(); i++) {
         Schedule sched = scheds[i];
@@ -25,7 +26,7 @@ int main() {
 
     ForwardBackward fb = ForwardBackward(inst);
 
-    Schedule fb_sched = fb.run(descending_task_time_ranking(inst));
+    Schedule fb_sched = fb.run(ascending_task_time_ranking(inst));
     fb_sched.print();
     bool val = validate_schedule(inst, fb_sched);
     if(val == false) {

@@ -35,7 +35,8 @@ std::vector< Schedule> generate_priority_ranking_solutions(const RCPSP &rcpsp, c
     auto duration = std::chrono::duration<double>(limit);
     std::vector< Schedule> solutions;
 
-    CriticalPathInfo cp = critical_path_info(rcpsp, -1);
+    BasicBounds bound = compute_basic_lbs(rcpsp);
+    CriticalPathInfo cp = bound.cp;
     int best_sol = 999999999;
     std::vector<std::pair<std::string, std::function<std::vector<int>(const RCPSP&)>>> ranking_functions = {
          {"task_number_ranking", task_number_ranking},
@@ -68,7 +69,8 @@ std::vector< Schedule> generate_priority_ranking_solutions(const RCPSP &rcpsp, c
         std::vector<int> ranking = func(rcpsp);
         auto prob = SerialSGS(rcpsp, "update");
         auto solution = prob.run(ranking);
-        solution.lb = cp.f_len;
+        solution.lb = bound.lb;
+        solution.lb_source = bound.source_name;
         auto end_time = std::chrono::steady_clock::now();
 
         solution.elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
@@ -90,7 +92,8 @@ std::vector< Schedule> generate_priority_ranking_solutions(const RCPSP &rcpsp, c
         std::vector<int> ranking = func(rcpsp); //cp is already included from the list
         auto prob = SerialSGS(rcpsp);
         auto solution = prob.run(ranking);
-        solution.lb = cp.f_len;
+        solution.lb = bound.lb;
+        solution.lb_source = bound.source_name;
         auto end_time = std::chrono::steady_clock::now();
         solution.elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
         solution.method = name;
@@ -105,6 +108,8 @@ std::vector< Schedule> generate_priority_ranking_solutions(const RCPSP &rcpsp, c
             std::chrono::steady_clock::now() - priority_start).count();
         if (elapsed_total >= limit) break;
         auto solution = generate_random_solution(rcpsp, rng, cp.f_len, i);
+        solution.lb = bound.lb;
+        solution.lb_source = bound.source_name;
         //Solve the problem and save the time
 
         solutions.push_back( solution);

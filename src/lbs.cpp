@@ -16,61 +16,13 @@
 //Turns integer to size_t to avoid annoying warnings
 std::size_t idx(int i) { return static_cast<std::size_t>(i); }
 
-void validate(const RCPSP& p) {
-    if (p.N < 0) throw std::invalid_argument("N is negative");
-    const auto n = idx(p.N);
-    if (p.task_time.size() != n || p.resource_requests.size() != n)
-        throw std::invalid_argument("task_time / resource_requests size does not match N");
-    for (const auto& row : p.resource_requests)
-        if (row.size() != p.capacities.size())
-            throw std::invalid_argument("a resource_requests row does not match capacities.size()");
-    for (const auto& [u, v] : p.precs)
-        if (u < 0 || u >= p.N || v < 0 || v >= p.N)
-            throw std::invalid_argument("precedence pair out of range");
-}
 struct PredCount {
     std::vector<int> no_pred;
     std::vector<int> pred_counts;
 };
 
 
-PredCount get_pred_counts(const std::vector<std::vector<int>>& dir_preds) {
-    std::vector<int> no_pred;
-    std::vector<int> pred_counts(dir_preds.size(), 0);
-    no_pred.reserve(dir_preds.size());
 
-    for (int i=0; i < dir_preds.size(); i++) {
-
-        if (dir_preds[i].empty()) {
-            no_pred.push_back(i);
-        }
-        else {
-            pred_counts[i] = dir_preds[i].size();
-        }
-
-
-    }
-    return PredCount{no_pred, pred_counts};
-}
-std::vector<int>get_topo_sort(const std::vector<std::vector<int>>& dir_preds, const std::vector<std::vector<int>>& dir_sucs) {
-    std::vector<int> topo_sort;
-    topo_sort.reserve(dir_preds.size());
-    PredCount preds = get_pred_counts(dir_preds);
-    while (!preds.no_pred.empty()) {
-        int task = preds.no_pred.back();
-        preds.no_pred.pop_back();
-        topo_sort.push_back(task);
-        for (const int suc: dir_sucs[task]) {
-            preds.pred_counts[suc]--;
-            if (preds.pred_counts[suc] == 0) {
-                preds.no_pred.push_back(suc);
-            }
-        }
-    }
-    if (topo_sort.size() != dir_preds.size()) throw std::invalid_argument("precedence graph contains a cycle");
-    return topo_sort;
-
-}
 
 
 // struct CriticalPathInfo {
@@ -82,7 +34,7 @@ std::vector<int>get_topo_sort(const std::vector<std::vector<int>>& dir_preds, co
 //     std::vector<int> path;   // one critical path, in precedence order
 // };
 
-
+//Critical Path tails (Need for comparisons)
 int calc_tail(const RCPSP& p, const std::vector<float>& tails, int node) {
     float best = 0;
     for (int suc : p.dir_suc[node]) {
@@ -90,6 +42,7 @@ int calc_tail(const RCPSP& p, const std::vector<float>& tails, int node) {
     }
     return best;
 }
+//Critial path heads
 int calc_head(const RCPSP& p, const std::vector<float>& heads, int node) {
     float best = 0;
     for (int pred : p.dir_pred[node]) {
@@ -97,7 +50,9 @@ int calc_head(const RCPSP& p, const std::vector<float>& heads, int node) {
     }
     return best ;
 }
-CriticalPathInfo critical_path_info(const RCPSP& p, int ub = -1) {
+
+
+CriticalPathInfo critical_path_info(const RCPSP& p, const int ub = -1) {
     //Calculates heads, tails, and critical path
     int N = p.N;
     std::vector<int> top_sort = get_topo_sort(p.dir_pred,p.dir_suc);
@@ -139,6 +94,11 @@ CriticalPathInfo critical_path_info(const RCPSP& p, int ub = -1) {
     }
     return cp;
 }
+
+
+
+
+
 void calc_pw(const RCPSP &rcpsp, std::vector<int>& weights, int i) {
     weights[i] = rcpsp.task_time[i]; // Own weight
     //Iterates through the transitive closure matrix and adds to weights
@@ -197,4 +157,84 @@ std::pair<std::vector<float>, std::vector<int>> correct_heads_rpw(const RCPSP &r
         calc_rpw(rcpsp, rpw, t);
     }
     return {heads, rpw};
+}
+
+int capacity_bound(const RCPSP & p) {
+    double lb = 0;
+    std::vector<double> demands(p.capacities.size(), 0);
+    for (int i=0; i < p.resource_requests.size(); i++) {
+        for (int idx = 0; idx < p.capacities.size(); idx++) {
+                demands[idx] += (1.0 *p.task_time[i] * p.resource_requests[i][idx])/p.capacities[idx];
+        }
+    }
+    lb = *std::max_element(demands.begin(), demands.end());
+    return ceil(lb);
+}
+
+//Uses resource considerations to strengthen critical path lower bound
+int critical_sequence_bound(const RCPSP &p, const CriticalPathInfo &cp) {
+    std::vector<int> interval_lengths(p.N , 0); //best window lengths, -1 means that the task in on the critical path
+    std::vector<int> seq_lengths(p.N, 0); //Current window length
+    int cum_time = 0;
+    //Step 1: construct window lengths for parallel tasks
+    for (int task: cp.path) {
+        int t_start = cum_time;
+        int t_end = t_start + p.task_time[task];
+        for (int j=0; j < p.resource_requests.size(); j++) {
+            if (task == j) { //mark tasks in critical path
+                interval_lengths[j] = -1;
+                continue;
+            }
+            if ((interval_lengths[j]==-1)||(cp.heads[j] >= t_end)|| (cp.late_finish[j] <= t_start)) {
+                //If not in tasks window, not interesting
+                continue;
+            }
+            const bool related = p.t_close_mat[static_cast<std::size_t>(task) * p.N + j]
+                  || p.t_close_mat[static_cast<std::size_t>(j) * p.N + task];
+
+            if (p.incompat[task * p.N + j] ||related) {
+                //Incompatible tasks, reset current window
+                seq_lengths[j] = 0 ;
+            }
+            else {//Window is still going
+                seq_lengths[j] += p.task_time[task];
+                //Check
+                interval_lengths[j] = std::max( interval_lengths[j], seq_lengths[j] );
+            }
+        }
+        cum_time = t_end;
+    }
+    //Step 2 Check and see if window lengths for parallel tasks are long enough
+    int lb3 = cp.f_len;
+    for (int i=0; i < p.N; i++) {
+        if (interval_lengths[i] ==-1) continue;
+        lb3 = std::max(lb3, cp.f_len + std::max(0, p.task_time[i] - interval_lengths[i] ));
+    }
+    return lb3;
+
+}
+
+
+BasicBounds compute_basic_lbs(const RCPSP &p) {
+    CriticalPathInfo cp = critical_path_info(p);
+    int cap_bound = capacity_bound(p);
+    int cs_bound = critical_sequence_bound(p, cp);
+    std::string method = "cp";
+    int lb = cp.f_len;
+    if (cap_bound > cs_bound) {
+        method = "capacity";
+        lb = cap_bound;
+    }
+    else if (cs_bound> cp.f_len) {
+        method = "critical_sequence";
+        lb = cs_bound;
+    }
+
+    return BasicBounds{cp, lb, method};
+}
+
+
+int basic_lb(const RCPSP &p) {
+    const BasicBounds lbs = compute_basic_lbs(p);
+    return lbs.lb;
 }

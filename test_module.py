@@ -93,9 +93,24 @@ def test_get_set_tt():
     print("test get/set task times ok")
 
 
+def test_fb():
+    r = make()
+    fb = rs.ForwardBackward(r)
+    lb = rs.basic_lb(r)
+    ranking = rs.lft_ranking(r)
+    sol = fb.run(ranking)
+    assert sol.makespan > 0
+    new_dict = sol.to_dict()
+    assert new_dict != {}
+    assert lb <= sol.makespan, "UB< LB"
+    print("fb test ok")
+
+
+
 if __name__ == "__main__":
     test_load()
     test_add_then_remove_same_relation()
     test_tracked_adds_then_reset()
     test_get_set_tt()
+    test_fb()
     print("all tests passed")

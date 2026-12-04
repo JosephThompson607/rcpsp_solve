@@ -11,6 +11,42 @@
 #include <stdexcept>
 #include <string>
 
+// test if a group of tasks are resource incompatible
+bool resource_incompatible(const RCPSP& p, const std::vector<int> &tasks) {
+    for (std::size_t k = 0; k < p.capacities.size(); ++k) {
+        int tot_usage = 0;
+        for (int t : tasks) {
+            //Only count positive duration tasks
+            if (p.task_time[t] > 0) tot_usage += p.resource_requests[t][k];
+        }
+        if (tot_usage > p.capacities[k]) return true;
+    }
+    return false;
+}
+//Check if two tasks are incompatible
+bool resource_incompatible(const RCPSP& p, int i, int j) {
+    if (p.task_time[i]==0 || p.task_time[j]==0) return false; //zero duration tasks will not take any resources
+    for (std::size_t k = 0; k < p.capacities.size(); ++k)
+        if (p.resource_requests[i][k] + p.resource_requests[j][k] > p.capacities[k]) return true;
+    return false;
+}
+
+
+
+void validate(const RCPSP& p) {
+    if (p.N < 0) throw std::invalid_argument("N is negative");
+
+    if (p.task_time.size() != p.N || p.resource_requests.size() != p.N)
+        throw std::invalid_argument("task_time / resource_requests size does not match N");
+    for (const auto& row : p.resource_requests)
+        if (row.size() != p.capacities.size())
+            throw std::invalid_argument("a resource_requests row does not match capacities.size()");
+    for (const auto& [u, v] : p.precs)
+        if (u < 0 || u >= p.N || v < 0 || v >= p.N)
+            throw std::invalid_argument("precedence pair out of range");
+}
+
+
 std::vector<std::vector<int>> all_successors(const std::vector<int>& t_close_mat, const int N) {
     std::vector<std::vector<int>> all_suc(N);
     for (int i = 0; i <N; ++i) {
@@ -53,7 +89,7 @@ std::vector<int> transitive_closure(const std::vector<int>& prec_mat, int N) {
 
 RCPSP::RCPSP(int jobs, std::vector<int>&durations, std::vector<std::vector<int> >& resource_requests, std::vector<int>& capacities, std::vector<std::pair<int, int> >& precedence_constraints):
 N(jobs), task_time(durations), resource_requests(resource_requests), capacities(capacities),
-      precedence_relations(jobs * jobs, 0), dir_suc(jobs), dir_pred(jobs)
+      prec_mat(jobs * jobs, 0), dir_suc(jobs), dir_pred(jobs), incompat(jobs*jobs)
 {
 
 
@@ -63,10 +99,20 @@ N(jobs), task_time(durations), resource_requests(resource_requests), capacities(
 
 
     // Transitive closure (Warshall); column sums = number of transitive predecessors.
-    t_close_mat = transitive_closure(precedence_relations, N);
+    t_close_mat = transitive_closure(prec_mat, N);
     suc = all_successors(t_close_mat, N);
     pred = all_predecessors(t_close_mat, N);
+    for (int i = 0; i < N; ++i)
+        for (int j = i + 1; j < N; ++j)
+            incompat[i * N + j] = incompat[j * N + i] = resource_incompatible(*this, i, j);
 
+}
+
+bool RCPSP::is_pred(const int task_1, const int task_2) const {
+    return t_close_mat[task_1 * N + task_2];
+}
+bool RCPSP::is_dir_pred(const int task_1, const int task_2) const {
+    return prec_mat[task_1 * N + task_2];
 }
 
 void RCPSP::add_relation(int u, int v, bool reverse) {
@@ -79,7 +125,7 @@ void RCPSP::add_relation(int u, int v, bool reverse) {
     }
 
     precs.emplace_back(u, v);
-    precedence_relations[u * N + (v )] = 1;
+    prec_mat[u * N + (v )] = 1;
     dir_suc[u ].push_back(v );
     dir_pred[v ].push_back(u );
 }
@@ -109,7 +155,7 @@ void RCPSP::print(bool print_prec_mat ) const {
         std::cout << std::endl << "Precedence matrix: " << std::endl;
         for (int i = 0; i < N; ++i) {
             for (int j = 0; j < N; ++j) {
-                std::cout << precedence_relations[i * N + j] << " ";
+                std::cout << prec_mat[i * N + j] << " ";
             }
             std::cout << std::endl;
         }
@@ -263,7 +309,7 @@ RCPSP reverse_problem(const RCPSP& p) {
     // Transpose the matrices: rev[j][i] = orig[i][j].
     for (int i = 0; i < N; ++i)
         for (int j = 0; j < N; ++j) {
-            q.precedence_relations[static_cast<std::size_t>(j) * N + i]    = p.precedence_relations[static_cast<std::size_t>(i) * N + j];
+            q.prec_mat[static_cast<std::size_t>(j) * N + i]    = p.prec_mat[static_cast<std::size_t>(i) * N + j];
             q.t_close_mat[static_cast<std::size_t>(j) * N + i] = p.t_close_mat[static_cast<std::size_t>(i) * N + j];
         }
 
@@ -361,7 +407,7 @@ void RCPSP::remove_relation(int u, int v, bool reverse, bool calc_t_close) {
     bool found = false;
     for (int i = (int)precs.size() - 1; i >= 0; --i) {
         if (precs[i].first == u && precs[i].second == v) {
-            precedence_relations[u * N + v] = 0;
+            prec_mat[u * N + v] = 0;
             precs.erase(precs.begin() + i);
             found = true;
             break;
@@ -372,7 +418,7 @@ void RCPSP::remove_relation(int u, int v, bool reverse, bool calc_t_close) {
     erase_last(dir_suc[u], v);
     erase_last(dir_pred[v], u);
     if (calc_t_close) {
-        t_close_mat = transitive_closure(precedence_relations, N);
+        t_close_mat = transitive_closure(prec_mat, N);
         suc = all_successors(t_close_mat, N);
         pred = all_predecessors(t_close_mat, N);
     }
@@ -413,3 +459,168 @@ int RCPSP::get_tt(const int task) const {
 
 }
 
+
+struct PredCount {
+    std::vector<int> no_pred;
+    std::vector<int> pred_counts;
+};
+
+PredCount get_pred_counts(const std::vector<std::vector<int>>& dir_preds) {
+    std::vector<int> no_pred;
+    std::vector<int> pred_counts(dir_preds.size(), 0);
+    no_pred.reserve(dir_preds.size());
+
+    for (int i=0; i < dir_preds.size(); i++) {
+
+        if (dir_preds[i].size() == 0) {
+            no_pred.push_back(i);
+        }
+        else {
+            pred_counts[i] = dir_preds[i].size();
+        }
+
+
+    }
+    return PredCount{no_pred, pred_counts};
+}
+
+std::vector<int>get_topo_sort(const std::vector<std::vector<int>>& dir_preds, const std::vector<std::vector<int>>& dir_sucs) {
+    //Returns index-> topological order value-> task
+    std::vector<int> topo_sort;
+    topo_sort.reserve(dir_preds.size());
+    PredCount preds = get_pred_counts(dir_preds);
+    while (!preds.no_pred.empty()) {
+        int task = preds.no_pred.back();
+        preds.no_pred.pop_back();
+        topo_sort.push_back(task);
+        for (const int suc: dir_sucs[task]) {
+            preds.pred_counts[suc]--;
+            if (preds.pred_counts[suc] == 0) {
+                preds.no_pred.push_back(suc);
+            }
+        }
+    }
+    if (topo_sort.size() != dir_preds.size()) {
+        throw std::runtime_error("Graph contains a cycle.");
+    }
+    return topo_sort;
+
+}
+
+static std::vector<int> sorted_copy(std::vector<int> v) {
+    std::sort(v.begin(), v.end());
+    return v;
+}
+
+
+// Throws std::invalid_argument on the first error found.
+// Returns warnings (redundant precedence edges) unless redundant_is_error is true,
+// in which case those throw as well.
+std::vector<std::string> validate_problem(const RCPSP& p, bool redundant_is_error) {
+    std::vector<std::string> warnings;
+    auto fail = [](const std::string& msg) {
+        throw std::invalid_argument("validate_problem: " + msg);
+    };
+    using std::to_string;
+
+    const int N = p.N;
+    if (N <= 0) fail("N must be positive");
+    const std::size_t n = static_cast<std::size_t>(N);
+    const std::size_t R = p.capacities.size();
+    auto idx = [n](int i, int j) { return static_cast<std::size_t>(i) * n + static_cast<std::size_t>(j); };
+
+    // ---- 1. Sizes ----
+    if (p.task_time.size() != n || p.resource_requests.size() != n)
+        fail("task_time / resource_requests size does not match N");
+    for (const auto& row : p.resource_requests)
+        if (row.size() != R) fail("a resource_requests row does not match capacities.size()");
+    if (p.prec_mat.size() != n * n || p.t_close_mat.size() != n * n || p.incompat.size() != n * n)
+        fail("prec_mat / t_close_mat / incompat is not N*N");
+    if (p.dir_suc.size() != n || p.dir_pred.size() != n || p.suc.size() != n || p.pred.size() != n)
+        fail("dir_suc / dir_pred / suc / pred is not size N");
+
+    // ---- 2. Resources ----
+    for (std::size_t k = 0; k < R; ++k)
+        if (p.capacities[k] < 0) fail("negative capacity for resource " + to_string(k));
+
+    for (int i = 0; i < N; ++i) {
+        if (p.task_time[i] < 0) fail("task " + to_string(i) + " has negative duration");
+        for (std::size_t k = 0; k < R; ++k) {
+            const int r = p.resource_requests[i][k];
+            const std::string where = "task " + to_string(i) + ", resource " + to_string(k);
+            if (r < 0) fail("negative request: " + where);
+            if (r > p.capacities[k]) fail("request exceeds capacity: " + where);
+            if (r > 0 && p.task_time[i] == 0) fail("zero-duration task with nonzero request: " + where);
+        }
+    }
+
+    // ---- 3. precs: range, self-loops, duplicates (and build expected adjacency lists) ----
+    std::vector<char> seen(n * n, 0);
+    std::vector<std::vector<int>> exp_suc(n), exp_pred(n);
+    for (const auto& [u, v] : p.precs) {
+        const std::string e = "(" + to_string(u) + ", " + to_string(v) + ")";
+        if (u < 0 || u >= N || v < 0 || v >= N) fail("precedence out of range: " + e);
+        if (u == v) fail("self-precedence: " + e);
+        if (seen[idx(u, v)]) fail("duplicate precedence: " + e);
+        seen[idx(u, v)] = 1;
+        exp_suc[u].push_back(v);
+        exp_pred[v].push_back(u);
+    }
+
+    // ---- 4. prec_mat, dir_suc, dir_pred agree with precs ----
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j)
+            if ((p.prec_mat[idx(i, j)] != 0) != (seen[idx(i, j)] != 0))
+                fail("prec_mat disagrees with precs at (" + to_string(i) + ", " + to_string(j) + ")");
+        if (sorted_copy(p.dir_suc[i]) != sorted_copy(exp_suc[i]))
+            fail("dir_suc[" + to_string(i) + "] disagrees with precs");
+        if (sorted_copy(p.dir_pred[i]) != sorted_copy(exp_pred[i]))
+            fail("dir_pred[" + to_string(i) + "] disagrees with precs");
+    }
+
+    // ---- 5. Cycles (a task reaching itself in the fresh closure) ----
+    const std::vector<int> closure = transitive_closure(p.prec_mat, N);
+    for (int i = 0; i < N; ++i)
+        if (closure[idx(i, i)]) fail("task " + to_string(i) + " lies on a precedence cycle");
+
+    // ---- 6. Stored closure, suc and pred match the fresh closure ----
+    // (Both being equal to the closure-derived lists also means suc and pred match each other.)
+    for (int i = 0; i < N; ++i)
+        for (int j = 0; j < N; ++j)
+            if (p.t_close_mat[idx(i, j)] != closure[idx(i, j)])
+                fail("t_close_mat is stale at (" + to_string(i) + ", " + to_string(j) + ")");
+
+    const auto ref_suc = all_successors(closure, N);
+    const auto ref_pred = all_predecessors(closure, N);
+    for (int i = 0; i < N; ++i) {
+        if (sorted_copy(p.suc[i]) != sorted_copy(ref_suc[i]))
+            fail("suc[" + to_string(i) + "] does not match the transitive closure");
+        if (sorted_copy(p.pred[i]) != sorted_copy(ref_pred[i]))
+            fail("pred[" + to_string(i) + "] does not match the transitive closure");
+    }
+
+    // ---- 7. Redundant edges: u->v also reachable via some w ----
+    for (const auto& [u, v] : p.precs) {
+        for (int w = 0; w < N; ++w) {
+            if (w != u && w != v && closure[idx(u, w)] && closure[idx(w, v)]) {
+                const std::string msg = "redundant precedence (" + to_string(u) + ", " + to_string(v) +
+                                        ") is implied via task " + to_string(w);
+                if (redundant_is_error) fail(msg);
+                warnings.push_back(msg);
+                break;
+            }
+        }
+    }
+
+    // ---- 8. incompat: symmetric and matches the resources ----
+    for (int i = 0; i < N; ++i)
+        for (int j = i + 1; j < N; ++j) {
+            const bool a = p.incompat[idx(i, j)] != 0;
+            const bool b = p.incompat[idx(j, i)] != 0;
+            if (a != b) fail("incompat is not symmetric at (" + to_string(i) + ", " + to_string(j) + ")");
+            if (a != resource_incompatible(p, i, j))
+                fail("incompat is stale at (" + to_string(i) + ", " + to_string(j) + ")");
+        }
+
+    return warnings;
+}

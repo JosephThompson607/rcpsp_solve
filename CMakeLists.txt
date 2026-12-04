@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.31)
 project(RCPSPSolve)
 
 
-option(BUILD_PYTHON_MODULE "Build Python module" OFF)
+option(BUILD_PYTHON_MODULE "Build Python module" ON)
 option(BUILD_EXECUTABLE "Build standalone executable" ON)
 set(CMAKE_CXX_STANDARD 20)
 
@@ -26,6 +26,7 @@ set(COMMON_SOURCES
 
 
 
+
 if(BUILD_PYTHON_MODULE)
     # Find Python and pybind11
     set(PYBIND11_FINDPYTHON ON)
@@ -33,15 +34,15 @@ if(BUILD_PYTHON_MODULE)
     FetchContent_Declare(
             pybind11
             GIT_REPOSITORY https://github.com/pybind/pybind11.git
-            GIT_TAG        v2.13.6  # Choose the version you prefer
+            GIT_TAG        v2.13.6
     )
     FetchContent_MakeAvailable(pybind11)
     # Python module sources
     set(PYTHON_SOURCES
             ${COMMON_SOURCES}
             bindings.cpp
-#            incomparables.cpp
-#            incomparables.h
+            src/incomparables.cpp
+            src/incomparables.h
 
     )
 

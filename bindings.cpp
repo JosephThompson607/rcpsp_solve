@@ -8,6 +8,7 @@
 #include "src/ForwardBackward.h"
 #include "src/priority_rankings.h"
 #include "src/lbs.h"            // CriticalPathInfo, critical_path_info
+#include "src/incomparables.h"
 
 namespace py = pybind11;
 
@@ -19,7 +20,7 @@ using RankCpFn = std::vector<int> (*)(const RCPSP&, const CriticalPathInfo&, boo
 PYBIND11_MODULE(RCPSPSolve, m) {
     m.doc() = "RCPSP solver: instances, schedules, priority rankings, forward/backward improvement";
 
-    // ---------------------------------------------------------------- CriticalPathInfo
+    // ---------------------------------------------------------------- CriticalPathInfo/bounds
     py::class_<CriticalPathInfo>(m, "CriticalPathInfo")
         .def(py::init<>())
         .def_readonly("f_len", &CriticalPathInfo::f_len)
@@ -28,12 +29,24 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def_readonly("tails", &CriticalPathInfo::tails)
         .def_readonly("late_start", &CriticalPathInfo::late_start)
         .def_readonly("late_finish", &CriticalPathInfo::late_finish)
-        .def_readonly("path", &CriticalPathInfo::path);
+        .def_readonly("path", &CriticalPathInfo::path)
+        .def("to_dict", [](const CriticalPathInfo& cp) {
+            py::dict d;
+            d["f_len"] = cp.f_len;
+            d["early_start"] = cp.heads;
+            d["early_finish"] = cp.early_finish;
+            d["tails"] = cp.tails;
+            d["late_start"] = cp.late_start;
+            d["late_finish"] = cp.late_finish;
+            d["path"] = cp.path;
+            return d;
+        });
 
     m.def("critical_path_info",
           [](const RCPSP& r, int ub) { return critical_path_info(r, ub); },
           py::arg("rcpsp"), py::arg("ub") = -1);
 
+    m.def("basic_lb", &basic_lb, py::arg("rcpsp"));
     // ---------------------------------------------------------------- RCPSP
     py::class_<RCPSP>(m, "RCPSP")
         .def(py::init<>())
@@ -52,7 +65,7 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def_readonly("resource_requests", &RCPSP::resource_requests)
         .def_readonly("capacities", &RCPSP::capacities)
         .def_readonly("precs", &RCPSP::precs)
-        .def_readonly("prec_mat", &RCPSP::precedence_relations)
+        .def_readonly("prec_mat", &RCPSP::prec_mat)
         .def_readonly("t_close_mat", &RCPSP::t_close_mat)
         .def_readonly("suc", &RCPSP::suc)
         .def_readonly("pred", &RCPSP::pred)
@@ -66,8 +79,26 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def("add_precedence_relation", &RCPSP::add_precedence_relation,
              py::arg("prec"), py::arg("track"))
         .def("get_tt", &RCPSP::get_tt, py::arg("task"))
-      .def("set_tt", &RCPSP::set_tt, py::arg("task"), py::arg("time"));
-
+        .def("set_tt", &RCPSP::set_tt, py::arg("task"), py::arg("time"))
+        .def("to_dict", [](const RCPSP& r) {
+                            py::dict d;
+                            d["N"] = r.N;
+                            d["task_time"] = r.task_time;
+                            d["resource_requests"] = r.resource_requests;
+                            d["capacities"] = r.capacities;
+                            d["precs"] = r.precs;
+                            d["prec_mat"] = r.prec_mat;
+                            d["t_close_mat"] = r.t_close_mat;
+                            d["suc"] = r.suc;
+                            d["pred"] = r.pred;
+                            d["dir_suc"] = r.dir_suc;
+                            d["dir_pred"] = r.dir_pred;
+                            return d;
+                        });
+    m.def("validate_problem", &validate_problem,
+              py::arg("problem"), py::arg("redundant_is_error") = false,
+              "Validate an RCPSP instance. Raises ValueError on the first error; "
+              "returns a list of warning strings (redundant precedences) otherwise.");
     // ---------------------------------------------------------------- SEvent / Schedule
     py::class_<SEvent>(m, "SEvent")
         .def(py::init<int, std::set<int>, std::set<int>, std::vector<int>>(),
@@ -88,7 +119,30 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def_readwrite("lb_source", &Schedule::lb_source)
         .def_readwrite("elapsed_ms", &Schedule::elapsed_ms)   // datetime.timedelta
         .def_readwrite("method", &Schedule::method)
-        .def("print", &Schedule::print, py::arg("show_starts") = false);
+        .def("print", &Schedule::print, py::arg("show_starts") = false)
+        .def("to_dict", [](const Schedule& s) {
+                                py::dict d;
+                                d["makespan"] = s.makespan;
+                                d["starts"] = s.starts;
+                                d["lb"] = s.lb;
+                                d["nb_generated"] = s.nb_generated;
+                                d["n_scheduled"] = s.n_scheduled;
+
+                                py::list events;
+                                for (const auto& e : s.events) {
+                                    py::dict event;
+                                    event["start"] = e.start;
+                                    event["act_start"] = e.act_start;
+                                    event["act_end"] = e.act_end;
+                                    event["caps"] = e.caps;
+                                    events.append(event);
+                                }
+                                d["events"] = events;
+                                d["lb_source"] = s.lb_source;
+                                d["elapsed_ms"] = s.elapsed_ms;
+                                d["method"] = s.method;
+                                return d;
+                            });
 
     m.def("validate_schedule", &validate_schedule, py::arg("rcpsp"), py::arg("schedule"));
     m.def("reverse_schedule", &reverse_schedule, py::arg("original"), py::arg("rev"));
@@ -188,6 +242,25 @@ PYBIND11_MODULE(RCPSPSolve, m) {
                     py::arg("topo_pos"),
                     py::arg("rpw"));
 
+    m.def("list_incomparables_rcpsp",
+[](const RCPSP& rcpsp,
+   const std::vector<std::pair<int,int>>& banned_edges,
+   const std::vector<int>& prev_sol,
+   const std::vector<double>& heads,
+   const std::vector<double>& tails,
+   int ub) {
+    return list_incomparables_rcpsp(
+            rcpsp, banned_edges, prev_sol, heads, tails, ub
+        );
+    },
+    py::arg("RCPSPinstance"),
+    py::arg("banned_edges"),
+    py::arg("prev_sol"),
+    py::arg("heads")= std::vector<double>(),
+    py::arg("tails") = std::vector<double>(),
+    py::arg("ub") = 0
+    );
+
       m.def("correct_tails_pw",
             [](const RCPSP& rcpsp,
                std::vector<float>& tails,
@@ -202,4 +275,6 @@ PYBIND11_MODULE(RCPSPSolve, m) {
             py::arg("new_parents"),
             py::arg("topo_pos"),
             py::arg("pw"));
+
+
 }
