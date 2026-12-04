@@ -5,7 +5,7 @@
 #ifndef RCPSP_H
 #define RCPSP_H
 #include <vector>
-
+#include <string>
 
 struct RCPSP {
     int N = 0;

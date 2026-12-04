@@ -10,7 +10,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <string>
-
+#include <algorithm>
 // test if a group of tasks are resource incompatible
 bool resource_incompatible(const RCPSP& p, const std::vector<int> &tasks) {
     for (std::size_t k = 0; k < p.capacities.size(); ++k) {
