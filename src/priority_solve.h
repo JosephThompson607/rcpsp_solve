@@ -8,7 +8,7 @@
 #include "RCPSP.h"
 #include "priority_rankings.h"
 #include "SerialSGS.h"
-
+#include <optional>
 
 std::vector< Schedule> generate_priority_ranking_solutions(const RCPSP &rcpsp, int n_random, std::optional<unsigned int> seed, std::optional<double> time_limit = std::nullopt);
 Schedule generate_random_solution(const RCPSP& rcpsp, std::mt19937& rng,int lb, int number) ;

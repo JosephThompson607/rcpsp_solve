@@ -4,7 +4,8 @@
 
 #include "priority_solve.h"
 #include "./lbs.h"
-
+#include <functional>
+#include <random>
 
 Schedule generate_random_solution(const RCPSP& rcpsp, std::mt19937& rng,int lb=0, int number= 0) {
     auto start_time = std::chrono::steady_clock::now();
