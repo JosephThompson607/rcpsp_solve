@@ -9,7 +9,7 @@
 #include <utility>
 #include "SerialSGS.h"
 #include "RCPSP.h"
-
+#include <algorithm>
 ForwardBackward::ForwardBackward(RCPSP instance, std::string run_type): inst_(std::move(instance)), run_type_(std::move(run_type)), N_(instance.N) {
     rev_inst_  = reverse_problem(inst_);
     debug_validate(inst_); //Only for debug builds, check instance
