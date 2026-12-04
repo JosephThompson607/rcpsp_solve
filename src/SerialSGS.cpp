@@ -265,7 +265,7 @@ Schedule SerialSGS::run_reactive(const std::vector<int> &task_priorities) {
         schedule_task(makespan, el, task);
         n_schedule++;
     }
-    return Schedule{.makespan = makespan, .starts = starts_,.events=el, .n_scheduled =  n_schedule};
+    return Schedule{.makespan = makespan, .starts = starts_,.n_scheduled =  n_schedule, .events=el };
 }
 
 // Schedule SerialSGS::repair_setup(const std::vector<int> &task_priorities, std::vector<int> starts) {
