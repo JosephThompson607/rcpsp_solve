@@ -6,7 +6,7 @@
 #include "priority_rankings.h"
 #include "lbs.h"
 #include <numeric>
-
+#include <algorithm>
 
 std::vector<int> ascending_task_time_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
