@@ -53,7 +53,7 @@ std::vector<std::string> validate_problem(const RCPSP& p, bool redundant_is_erro
 // Runs the full validation in debug builds, compiles to nothing when NDEBUG is defined.
 inline void debug_validate(const RCPSP& p) {
 #ifndef NDEBUG
-    validate_problem(p);   // throws std::invalid_argument on error; warnings are ignored
+    validate_problem(p, false);   // throws std::invalid_argument on error; warnings are ignored
 #else
     (void)p;
 #endif

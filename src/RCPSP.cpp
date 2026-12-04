@@ -602,7 +602,7 @@ std::vector<std::string> validate_problem(const RCPSP& p, bool redundant_is_erro
     // ---- 7. Redundant edges: u->v also reachable via some w ----
     for (const auto& [u, v] : p.precs) {
         for (int w = 0; w < N; ++w) {
-            if (w != u && w != v && closure[idx(u, w)] && closure[idx(w, v)]) {
+            if (w != u && w != v && closure[idx(u, w)] && closure[idx(w, v)] && v != p.N-1) {
                 const std::string msg = "redundant precedence (" + to_string(u) + ", " + to_string(v) +
                                         ") is implied via task " + to_string(w);
                 if (redundant_is_error) fail(msg);

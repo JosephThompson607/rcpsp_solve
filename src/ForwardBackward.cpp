@@ -34,7 +34,7 @@ Schedule ForwardBackward::run(const std::vector<int>& ranking) {
 
     Schedule best = fwd.run(ranking);
     Schedule next = best;
-    int n_sched = 0;
+    int n_sched = 1;
     while (true) {
         Schedule back = bwd.run(derive_ranking(next));
         Schedule rev  = reverse_schedule(inst_, back);
@@ -42,12 +42,17 @@ Schedule ForwardBackward::run(const std::vector<int>& ranking) {
         assert(rev.makespan <= best.makespan);       // paper's guarantee
         if (rev.makespan >= best.makespan) break;    // no decrease: stop
 
-        Schedule next = fwd.run(derive_ranking(back));   // start times of rev as priorities
+        next = fwd.run(derive_ranking(back));   // start times of rev as priorities
         n_sched++;
         assert(next.makespan <= rev.makespan);
-        best = (next.makespan < rev.makespan) ? next : rev;
+        best = (next.makespan <= rev.makespan) ? next : rev; //Forward generated schedule has the events
     }
     best.nb_generated = n_sched;
     best.method = "ForwardBackward";
+    #ifndef NDEBUG
+        bool validated = validate_schedule(inst_, best);   // throws std::invalid_argument on error; warnings are ignored
+        assert(validated);
+    #endif
+
     return best;
 }

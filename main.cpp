@@ -23,7 +23,7 @@ int main() {
         }
     }
     std::cout << "doing forward backwards"<< std::endl;
-
+    inst.print(true);
     ForwardBackward fb = ForwardBackward(inst);
 
     Schedule fb_sched = fb.run(ascending_task_time_ranking(inst));
