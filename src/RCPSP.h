@@ -37,7 +37,7 @@ struct RCPSP {
     void clear_tracking();
     void set_tt(int task, int time);
     int get_tt(int task) const;
-    bool add_precedence_relation(std::vector<int> prec, bool track);
+    bool add_precedence_relation(std::vector<int> &prec, bool track);
 private:
     void add_relation(int u, int v, bool reverse);
     void update_prec_and_suc(const std::vector<int> &new_pred, const std::vector<int> &new_suc);

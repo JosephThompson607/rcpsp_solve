@@ -320,7 +320,7 @@ RCPSP reverse_problem(const RCPSP& p) {
 }
 
 
-bool RCPSP::add_precedence_relation(std::vector<int> prec, bool track) {
+bool RCPSP::add_precedence_relation(std::vector<int> &prec, bool track) {
     /* adds a single precedence relation to the graph. returns false if the precedence constraint was invalid*/
     //assuming one indexed precedence relation
     int parent = prec[0];
