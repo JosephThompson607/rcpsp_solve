@@ -16,7 +16,7 @@
 #include <vector>
 #include "RCPSP.h"
 #include "Schedule.h"
-
+#include <string>
 
 
 

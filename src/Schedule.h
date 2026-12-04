@@ -6,7 +6,8 @@
 #define SCHEDULE_H
 #include <set>
 #include <vector>
-
+#include <string>
+#include <chrono>
 #include "RCPSP.h"
 
 // Event for scheduling. `start` is the time of the event, `act_start` are the

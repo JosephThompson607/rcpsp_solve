@@ -9,7 +9,7 @@
 // TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 int main() {
     int jobs = 10;
-    std::string fp = "/Users/letshopethisworks2/Documents/phd_paper_material/ResourceConstraintedscheduling/j30/j302_7.sm";
+    std::string fp = "/Users/letshopethisworks2/Documents/phd_paper_material/ResourceConstraintedscheduling/instances/j30/j302_7.sm";
     std::cout << "doing priority ranking" << std::endl;
     RCPSP inst = from_psplib(fp);
     auto warnings = validate_problem(inst);
