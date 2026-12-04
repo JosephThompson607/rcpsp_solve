@@ -11,7 +11,7 @@
 #include <ranges>
 #include <stdexcept>
 #include <utility>
-
+#include <cmath>
 
 //Turns integer to size_t to avoid annoying warnings
 std::size_t idx(int i) { return static_cast<std::size_t>(i); }
