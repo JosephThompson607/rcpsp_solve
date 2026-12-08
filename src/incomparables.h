@@ -43,7 +43,7 @@ Incomparables list_incomparables_rcpsp(
     const std::vector<int>& prev_sol = {},
     const std::vector<double>& heads = {},
     const std::vector<double>& tails = {},
-    int ub = 0
+    int ub = 0, bool propagate_heads = false
 );
 Incomparables filter_incomparables_rcpsp(
     const RCPSP& rcpsp,

@@ -23,7 +23,7 @@ PYBIND11_MODULE(RCPSPSolve, m) {
     // ---------------------------------------------------------------- CriticalPathInfo/bounds
     py::class_<CriticalPathInfo>(m, "CriticalPathInfo")
         .def(py::init<>())
-        .def_readonly("f_len", &CriticalPathInfo::f_len)
+        .def_readonly("f_len", &CriticalPathInfo::f_len) //Makespan
         .def_readonly("early_start", &CriticalPathInfo::heads)
         .def_readonly("early_finish", &CriticalPathInfo::early_finish)
         .def_readonly("tails", &CriticalPathInfo::tails)
@@ -47,6 +47,19 @@ PYBIND11_MODULE(RCPSPSolve, m) {
           py::arg("rcpsp"), py::arg("ub") = -1);
 
     m.def("basic_lb", &basic_lb, py::arg("rcpsp"));
+
+    // ---------------------------------------------------------------- BasicBounds
+    py::class_<BasicBounds>(m, "BasicBounds")
+        .def_readonly("cp", &BasicBounds::cp)
+        .def_readonly("lb", &BasicBounds::lb)
+        .def_readonly("source", &BasicBounds::source_name)   // "cp", "capacity" or "critical_sequence"
+        .def("__repr__", [](const BasicBounds& b) {
+            return "BasicBounds(lb=" + std::to_string(b.lb) + ", source='" + b.source_name + "')";
+        });
+
+    m.def("compute_basic_lbs", &compute_basic_lbs, py::arg("rcpsp"),
+          "Critical path, capacity and critical sequence bounds. Returns BasicBounds "
+          "(cp info, best lb, and which bound gave it).");
     // ---------------------------------------------------------------- RCPSP
     py::class_<RCPSP>(m, "RCPSP")
         .def(py::init<>())
@@ -248,7 +261,8 @@ PYBIND11_MODULE(RCPSPSolve, m) {
    const std::vector<int>& prev_sol,
    const std::vector<double>& heads,
    const std::vector<double>& tails,
-   int ub) {
+   int ub,
+   bool propagate_heads) {
     return list_incomparables_rcpsp(
             rcpsp, banned_edges, prev_sol, heads, tails, ub
         );
@@ -258,7 +272,8 @@ PYBIND11_MODULE(RCPSPSolve, m) {
     py::arg("prev_sol"),
     py::arg("heads")= std::vector<double>(),
     py::arg("tails") = std::vector<double>(),
-    py::arg("ub") = 0
+    py::arg("ub") = 0,
+    py::arg("propagate_heads") = false
     );
 
       m.def("correct_tails_pw",

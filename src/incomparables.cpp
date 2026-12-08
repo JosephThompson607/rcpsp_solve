@@ -120,9 +120,9 @@ Incomparables list_incomparables_rcpsp(
     const RCPSP& rcpsp,
     const std::vector<std::pair<int, int>>& banned_edges,
     const std::vector<int>& prev_sol,
-    const std::vector<double>& heads ,
-    const std::vector<double>& tails ,
-    const int ub
+    const std::vector<double>& heads,
+    const std::vector<double>& tails,
+    const int ub, const bool propagate_heads
 ) {
     int n = rcpsp.N;
 
@@ -170,16 +170,16 @@ Incomparables list_incomparables_rcpsp(
                     if (ji_dead) i_first = true;
                     if (ij_dead) j_first = true;
                 }
-                if (!i_first) i_first = not_before_is_dead(rcpsp, topo_sort, ub, heads, tails, i, j);
-                if (!j_first) j_first = not_before_is_dead(rcpsp, topo_sort, ub, heads, tails, j, i);
+                if (!i_first && propagate_heads) i_first = not_before_is_dead(rcpsp, topo_sort, ub, heads, tails, i, j);
+                if (!j_first && propagate_heads) j_first = not_before_is_dead(rcpsp, topo_sort, ub, heads, tails, j, i);
                 if (i_first && j_first) {
                     // Both orders forced: impossible unless both tasks have zero duration (they can then start together).
                     if (rcpsp.task_time[i] + rcpsp.task_time[j] > 0) proven_optimal = true;
                     continue;
                 }
                 //Add in edge from forced order
-                if (i_first) { deduced_edges.push_back({i, j}); continue; }
-                if (j_first) { deduced_edges.push_back({j, i}); continue; }
+                if (i_first) { deduced_edges.emplace_back(i, j); continue; }
+                if (j_first) { deduced_edges.emplace_back(j, i); continue; }
 
             }
 
@@ -188,10 +188,10 @@ Incomparables list_incomparables_rcpsp(
             //Some pairs must overlap or j must be before i from bounding arguments
             //Should allow for tasks that overlap (i.e. can return {i,j} and {j,i} if they share time)
             if (!ij_dead && (prev_sol.empty() ||  ( prev_sol[i] + rcpsp.task_time[i] > prev_sol[j] )) && !is_banned(i, j))
-                valid_edges.push_back({i, j});
+                valid_edges.emplace_back(i, j);
             //Other pairs must overlap or i must come before j from bounding arguments
             if (!ji_dead && (prev_sol.empty() || ( prev_sol[j] + rcpsp.task_time[j] > prev_sol[i])) && !is_banned(j, i))
-                valid_edges.push_back({j, i});
+                valid_edges.emplace_back(j, i);
         }
     }
 
