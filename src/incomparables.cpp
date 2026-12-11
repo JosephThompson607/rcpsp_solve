@@ -282,7 +282,7 @@ Incomparables filter_incomparables_rcpsp(
 
     return { valid_edges, deduced_edges, increasables, proven_optimal };
 }
-
+//
 // std::pair<std::vector<std::string>, py::array_t<double>> fast_edge_stats(const RCPSP& rcpsp,
 //                                                                         const std::vector<std::vector<int>>& valid_edges,
 //                                                                         const std::vector<double>& pw,
@@ -294,7 +294,7 @@ Incomparables filter_incomparables_rcpsp(
 //                                                                         const std::vector<int>& task_assignment)
 //                                                         {
 //     // Doubles so the divisions below are not integer divisions
-//     const double C = rcpsp.C;
+//
 //     const double N = rcpsp.N;
 //     const int n_tasks = static_cast<int>(rcpsp.task_time.size());
 //
@@ -330,8 +330,8 @@ Incomparables filter_incomparables_rcpsp(
 //                      : 1.0 - (total_dir_pred + n_no_successors - N) / doc_den;
 //
 //     const double gap         = (static_cast<double>(ub) - lb) / (lb + 0.00001);
-//     const double max_div_c   = max_task_time / C;
-//     const double min_div_c   = min_task_time / C;
+//     const double max_div_c   = max_task_time ;
+//     const double min_div_c   = min_task_time ;
 //     const double max_div_min = max_task_time / (min_task_time + 0.001);
 //
 //     // ---- Column names (index in this list = column index used below) ----

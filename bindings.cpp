@@ -24,7 +24,7 @@ PYBIND11_MODULE(RCPSPSolve, m) {
     py::class_<CriticalPathInfo>(m, "CriticalPathInfo")
         .def(py::init<>())
         .def_readonly("f_len", &CriticalPathInfo::f_len) //Makespan
-        .def_readonly("early_start", &CriticalPathInfo::heads)
+        .def_readonly("heads", &CriticalPathInfo::heads)
         .def_readonly("early_finish", &CriticalPathInfo::early_finish)
         .def_readonly("tails", &CriticalPathInfo::tails)
         .def_readonly("late_start", &CriticalPathInfo::late_start)
@@ -33,7 +33,7 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def("to_dict", [](const CriticalPathInfo& cp) {
             py::dict d;
             d["f_len"] = cp.f_len;
-            d["early_start"] = cp.heads;
+            d["heads"] = cp.heads; //Also early_start
             d["early_finish"] = cp.early_finish;
             d["tails"] = cp.tails;
             d["late_start"] = cp.late_start;
@@ -43,8 +43,8 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         });
 
     m.def("critical_path_info",
-          [](const RCPSP& r, int ub) { return critical_path_info(r, ub); },
-          py::arg("rcpsp"), py::arg("ub") = -1);
+          [](const RCPSP& r, int ub, bool track_subpaths) { return critical_path_info(r, ub, track_subpaths); },
+          py::arg("rcpsp"), py::arg("ub") = -1, py::arg("track_subpaths")=false);
 
     m.def("basic_lb", &basic_lb, py::arg("rcpsp"));
 
@@ -242,18 +242,68 @@ PYBIND11_MODULE(RCPSPSolve, m) {
 
       m.def("correct_heads_rpw",
                     [](const RCPSP& rcpsp,
-                       std::vector<float>& heads,
+                       CriticalPathInfo& cp,
                        const std::vector<int>& new_children,
                        const std::vector<int>& topo_pos,
                        std::vector<int>& rpw) {
-                        return correct_heads_rpw(rcpsp, heads, new_children, topo_pos, rpw);
+                        return correct_heads_rpw(rcpsp, cp, new_children, topo_pos, rpw);
                     },
-                    "Correct head values after adding precedence edges",
+                    "Correct head values after adding precedence edges. returns rpw. New heads can be extracted from cp",
                     py::arg("rcpsp"),
-                    py::arg("heads"),
+                    py::arg("cp"),
                     py::arg("new_children"),
                     py::arg("topo_pos"),
                     py::arg("rpw"));
+
+    m.def("correct_tails_pw",
+      [](const RCPSP& rcpsp,
+            CriticalPathInfo& cp,
+         const std::vector<int>& new_parents,
+         const std::vector<int>& topo_pos,
+         std::vector<int>& pw){
+          return correct_tails_pw(rcpsp, cp, new_parents, topo_pos, pw);
+      },
+      "Correct tail values after adding precedence edges. return pw. New tails can be extracted from cp",
+      py::arg("rcpsp"),
+      py::arg("cp"),
+      py::arg("new_parents"),
+      py::arg("topo_pos"),
+      py::arg("pw"));
+
+    m.def("correct_heads_rpw_cp",
+              [](const RCPSP& rcpsp,
+                 CriticalPathInfo& cp,
+                 const std::vector<int>& new_children,
+                 const std::vector<int>& topo_pos,
+                 std::vector<int>& rpw) {
+                  return correct_heads_rpw_cp(rcpsp, cp, new_children, topo_pos, rpw);
+              },
+              "Correct head values and critical path using advanced head calc after adding precedence edges",
+              py::arg("rcpsp"),
+              py::arg("cp"),
+              py::arg("new_children"),
+              py::arg("topo_pos"),
+              py::arg("rpw"));
+
+    m.def("correct_tails_pw_cp",
+      [](const RCPSP& rcpsp,
+            CriticalPathInfo& cp,
+         const std::vector<int>& new_parents,
+         const std::vector<int>& topo_pos,
+         std::vector<int>& pw,
+         const int ub){
+          return correct_tails_pw_cp(rcpsp, cp, new_parents, topo_pos, pw, ub);
+      },
+      "Correct tail values, positional weight, and critical path using advanced tails calc after adding precedence edges",
+      py::arg("rcpsp"),
+      py::arg("cp"),
+      py::arg("new_parents"),
+      py::arg("topo_pos"),
+      py::arg("pw"),
+      py::arg("ub")=-1);
+
+
+
 
     m.def("list_incomparables_rcpsp",
 [](const RCPSP& rcpsp,
@@ -275,21 +325,4 @@ PYBIND11_MODULE(RCPSPSolve, m) {
     py::arg("ub") = 0,
     py::arg("propagate_heads") = false
     );
-
-      m.def("correct_tails_pw",
-            [](const RCPSP& rcpsp,
-               std::vector<float>& tails,
-               const std::vector<int>& new_parents,
-               const std::vector<int>& topo_pos,
-               std::vector<int>& pw){
-                return correct_tails_pw(rcpsp, tails, new_parents, topo_pos, pw);
-            },
-            "Correct tail values after adding precedence edges",
-            py::arg("rcpsp"),
-            py::arg("tails"),
-            py::arg("new_parents"),
-            py::arg("topo_pos"),
-            py::arg("pw"));
-
-
 }
