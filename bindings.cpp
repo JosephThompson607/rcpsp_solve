@@ -46,7 +46,13 @@ PYBIND11_MODULE(RCPSPSolve, m) {
           [](const RCPSP& r, int ub, bool track_subpaths) { return critical_path_info(r, ub, track_subpaths); },
           py::arg("rcpsp"), py::arg("ub") = -1, py::arg("track_subpaths")=false);
 
-    m.def("basic_lb", &basic_lb, py::arg("rcpsp"));
+    m.def("basic_lb",
+    py::overload_cast<const RCPSP&, const CriticalPathInfo&>(&basic_lb),
+    py::arg("rcpsp"), py::arg("cp"));
+
+    m.def("basic_lb",
+        py::overload_cast<const RCPSP&>(&basic_lb),
+        py::arg("rcpsp"));
 
     // ---------------------------------------------------------------- BasicBounds
     py::class_<BasicBounds>(m, "BasicBounds")
@@ -57,9 +63,11 @@ PYBIND11_MODULE(RCPSPSolve, m) {
             return "BasicBounds(lb=" + std::to_string(b.lb) + ", source='" + b.source_name + "')";
         });
 
-    m.def("compute_basic_lbs", &compute_basic_lbs, py::arg("rcpsp"),
-          "Critical path, capacity and critical sequence bounds. Returns BasicBounds "
-          "(cp info, best lb, and which bound gave it).");
+    m.def("compute_basic_lbs",
+    py::overload_cast<const RCPSP&>(&compute_basic_lbs), py::arg("rcpsp"));
+    m.def("compute_basic_lbs",
+        py::overload_cast<const RCPSP&, const CriticalPathInfo&>(&compute_basic_lbs),
+        py::arg("rcpsp"), py::arg("cp"));
     // ---------------------------------------------------------------- RCPSP
     py::class_<RCPSP>(m, "RCPSP")
         .def(py::init<>())
@@ -239,6 +247,24 @@ PYBIND11_MODULE(RCPSPSolve, m) {
           py::arg("rcpsp"), py::arg("ub") = -1, py::arg("order") = false);
 
       // ---------------------------------------------------------------- Edge update  functions
+    m.def("get_topo_sort", &get_topo_sort,
+              py::arg("dir_preds"),
+              py::arg("dir_sucs"),
+              R"pbdoc(
+                  Get topological sort of a DAG. index -> order, value-> task
+
+                  Parameters:
+                  -----------
+                  dir_preds : list of list of int
+                      Direct predecessors for each node
+                  dir_sucs : list of list of int
+                      Direct successors for each node
+
+                  Returns:
+                  --------
+                  list of int
+                      Nodes in topological order
+                  )pbdoc");
 
       m.def("correct_heads_rpw",
                     [](const RCPSP& rcpsp,

@@ -390,9 +390,12 @@ int path_lb3(const RCPSP &p, const CriticalPathInfo &cp, const std::vector<int> 
 
 }
 
-
 BasicBounds compute_basic_lbs(const RCPSP &p) {
-    CriticalPathInfo cp = critical_path_info(p);
+    const CriticalPathInfo cp = critical_path_info(p);
+    return compute_basic_lbs(p, cp);
+}
+BasicBounds compute_basic_lbs(const RCPSP &p, const CriticalPathInfo &cp) {
+
     int cap_bound = capacity_bound(p);
     int cs_bound = critical_sequence_bound(p, cp);
     std::string method = "cp";
@@ -409,6 +412,10 @@ BasicBounds compute_basic_lbs(const RCPSP &p) {
     return BasicBounds{cp, lb, method};
 }
 
+int basic_lb(const RCPSP &p, const CriticalPathInfo &cp) {
+    const BasicBounds lbs = compute_basic_lbs(p, cp);
+    return lbs.lb;
+}
 
 int basic_lb(const RCPSP &p) {
     const BasicBounds lbs = compute_basic_lbs(p);

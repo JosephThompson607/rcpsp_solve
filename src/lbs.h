@@ -53,7 +53,9 @@ int path_lb3(const RCPSP &p, const CriticalPathInfo &cp, const std::vector<int> 
 
 // All bounds at once (computes the critical path only once).
 [[nodiscard]] BasicBounds compute_basic_lbs(const RCPSP& p);
+BasicBounds compute_basic_lbs(const RCPSP &p, const CriticalPathInfo &cp);
 int basic_lb(const RCPSP& p);
+int basic_lb(const RCPSP &p, const CriticalPathInfo &cp);
 void calc_pw(const RCPSP &rcpsp, std::vector<int>& weights, int i);
 void calc_rpw(const RCPSP &rcpsp, std::vector<int>& weights, int i);
 
