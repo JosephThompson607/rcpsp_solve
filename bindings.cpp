@@ -30,6 +30,9 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def_readonly("late_start", &CriticalPathInfo::late_start)
         .def_readonly("late_finish", &CriticalPathInfo::late_finish)
         .def_readonly("path", &CriticalPathInfo::path)
+        .def("__copy__", [](const CriticalPathInfo& self) {
+    return CriticalPathInfo(self);          // implicit copy ctor: copies all the vectors
+    })
         .def("to_dict", [](const CriticalPathInfo& cp) {
             py::dict d;
             d["f_len"] = cp.f_len;
