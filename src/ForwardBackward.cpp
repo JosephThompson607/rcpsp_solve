@@ -15,9 +15,21 @@ ForwardBackward::ForwardBackward(RCPSP instance, std::string run_type): inst_(st
     debug_validate(inst_); //Only for debug builds, check instance
 }
 
+std::vector<int> ForwardBackward::derive_ranking_forwards(const Schedule &schedule) const {
+
+    std::vector<int> order(N_);
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::stable_sort(order, [&](int a, int b) {
+        return schedule.starts[a]  < schedule.starts[b];          // earliest start first
+    });
+    std::vector<int> ranking(N_);
+    for (int pos = 0; pos < N_; ++pos) ranking[order[pos]] = pos;
+    return ranking;
+}
 
 
-std::vector<int> ForwardBackward::derive_ranking(const Schedule &schedule) const {
+std::vector<int> ForwardBackward::derive_ranking_backwards(const Schedule &schedule) const {
+
     std::vector<int> order(N_);
     std::iota(order.begin(), order.end(), 0);
     std::ranges::stable_sort(order, [&](int a, int b) {
@@ -36,13 +48,13 @@ Schedule ForwardBackward::run(const std::vector<int>& ranking) {
     Schedule next = best;
     int n_sched = 1;
     while (true) {
-        Schedule back = bwd.run(derive_ranking(next));
+        Schedule back = bwd.run(derive_ranking_backwards(next));
         Schedule rev  = reverse_schedule(inst_, back);
         n_sched++;
         assert(rev.makespan <= best.makespan);       // paper's guarantee
         if (rev.makespan >= best.makespan) break;    // no decrease: stop
 
-        next = fwd.run(derive_ranking(back));   // start times of rev as priorities
+        next = fwd.run(derive_ranking_backwards(back));   // start times of rev as priorities
         n_sched++;
         assert(next.makespan <= rev.makespan);
         best = (next.makespan <= rev.makespan) ? next : rev; //Forward generated schedule has the events

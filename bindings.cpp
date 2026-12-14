@@ -9,6 +9,7 @@
 #include "src/priority_rankings.h"
 #include "src/lbs.h"            // CriticalPathInfo, critical_path_info
 #include "src/incomparables.h"
+#include "src/regret_sampling.h"
 
 namespace py = pybind11;
 
@@ -179,6 +180,13 @@ PYBIND11_MODULE(RCPSPSolve, m) {
         .def("run", &ForwardBackward::run, py::arg("ranking"),
              py::call_guard<py::gil_scoped_release>());
 
+    //Regret based sampling
+    m.def("regret_samp_heur", &regret_samp_heur,
+          py::arg("instance"),
+          py::arg("seed") = py::none(),
+          py::call_guard<py::gil_scoped_release>(),
+          "Regret-based sampling heuristic for the RCPSP.\n"
+          "Returns the best Schedule found. If seed is None, a random seed is used.");
     // ---------------------------------------------------------------- Rankings
       m.def("get_positional_weight", &get_positional_weight,
               "Get positional weight for each task",

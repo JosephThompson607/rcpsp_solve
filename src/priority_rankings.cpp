@@ -8,6 +8,95 @@
 #include <numeric>
 #include <algorithm>
 
+
+std::vector<int> great_pw_weight(const RCPSP&rcpsp) {
+    std::vector<int> weights(rcpsp.N);
+    int min = 100000;
+    for (int i = 0; i < rcpsp.N; ++i) {
+        calc_pw(rcpsp, weights, i);
+        if (weights[i] < min) min = weights[i];
+    }
+    //Subtracts the minimum from the weights (keeps 1 to avoid sampling errors)
+    for (int task=0; task< rcpsp.N; task++) {
+        weights[task] -= min + 1;
+    }
+    return weights;
+}
+
+std::vector<int> n_suc_weight(const RCPSP&rcpsp) {
+    std::vector<int> weight(rcpsp.N);
+    int min = 100000;
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] = rcpsp.suc[task].size();
+        if (weight[task] < min) min = weight[task];
+    }
+    //Subtracts the minimum from the weights
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] -= min +1;
+    }
+    return weight;
+}
+
+std::vector<int> small_ttime_weight(const RCPSP&rcpsp) {
+    std::vector<int> weight(rcpsp.N);
+    int min = 100000;
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] = -rcpsp.task_time[task];
+        if (weight[task] < min) min = weight[task];
+    }
+    //Subtracts the minimum from the weights
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] -= min + 1;
+    }
+    return weight;
+}
+
+std::vector<int> lst_weight(const RCPSP&rcpsp, const CriticalPathInfo& cp) {
+    std::vector<int> weight(rcpsp.N);
+    int min = 0;
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] = -cp.late_start[task];
+        if (weight[task] < min) min = weight[task];
+    }
+    //Subtracts the minimum from the weights
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] -= min + 1;
+    }
+    return weight;
+}
+
+std::vector<int> lft_weight(const RCPSP&rcpsp, const CriticalPathInfo& cp) {
+    std::vector<int> weight(rcpsp.N);
+    int min = 0;
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] = -cp.late_finish[task];
+        if (weight[task] < min) min = weight[task];
+    }
+    //Subtracts the minimum from the weights
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] -= min + 1;
+    }
+    return weight;
+}
+
+std::vector<int> min_slack_weight(const RCPSP&rcpsp, const CriticalPathInfo& cp) {
+    std::vector<int> weight(rcpsp.N);
+    int min = 0;
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] = -(cp.late_finish[task]-cp.early_finish[task]);
+        if (weight[task] < min) min = weight[task];
+    }
+    //Subtracts the minimum from the weights
+    for (int task=0; task< rcpsp.N; task++) {
+        weight[task] -= min + 1;
+    }
+    return weight;
+}
+
+
+
+
+
 std::vector<int> ascending_task_time_ranking(const RCPSP&rcpsp, const bool order) {
     std::vector<int> ranking(rcpsp.N);
     std::vector<int> indices(rcpsp.N);

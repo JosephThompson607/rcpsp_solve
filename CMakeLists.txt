@@ -22,7 +22,9 @@ set(COMMON_SOURCES
         src/Schedule.cpp
         src/Schedule.h
         src/ForwardBackward.cpp
-        src/ForwardBackward.h)
+        src/ForwardBackward.h
+        src/regret_sampling.cpp
+        src/regret_sampling.h)
 
 
 

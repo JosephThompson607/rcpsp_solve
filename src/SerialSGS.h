@@ -57,7 +57,7 @@ public:
     [[nodiscard]] Schedule run_reactive(const std::vector<int> &task_priorities);
     Schedule run_repair(const std::vector<int> &task_priorities, Schedule &sc, const std::vector<int> &assigned);
     void pq_partial_setup(const std::vector<int> & task_priorities , const std::vector<int> & assigned);
-private:
+protected:
     RCPSP inst_;
     std::string run_type_;
     std::vector<int> hoff_code_;

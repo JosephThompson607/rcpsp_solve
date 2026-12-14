@@ -13,6 +13,9 @@
 class ForwardBackward {
     public:
         explicit ForwardBackward (RCPSP  instance, std::string  run_type = "update");
+
+        std::vector<int> derive_ranking_forwards(const Schedule &schedule) const;
+
         Schedule run(const std::vector<int>& ranking);
 
     private:
@@ -21,7 +24,7 @@ class ForwardBackward {
         std::string run_type_;
         int N_;
 
-        std::vector<int> derive_ranking(const Schedule &schedule) const;
+        std::vector<int> derive_ranking_backwards(const Schedule &schedule) const;
 
 
 };

@@ -9,6 +9,17 @@
 #include "lbs.h"
 #include "RCPSP.h"
 
+//Weights (regret based sampling)
+std::vector<int> great_pw_weight(const RCPSP&rcpsp);
+std::vector<int> n_suc_weight(const RCPSP&rcpsp);
+std::vector<int> small_ttime_weight(const RCPSP&rcpsp);
+std::vector<int> lst_weight(const RCPSP&rcpsp, const CriticalPathInfo& cp);
+std::vector<int> lft_weight(const RCPSP&rcpsp, const CriticalPathInfo& cp);
+std::vector<int> min_slack_weight(const RCPSP&rcpsp, const CriticalPathInfo& cp);
+
+
+
+//Rankings
 std::vector<int> pw_ranking(const RCPSP &rcpsp, bool order= false);
 std::vector<int>  get_positional_weight(const RCPSP &rcpsp);
 std::vector<int>  get_reverse_positional_weight(const RCPSP &rcpsp);

@@ -26,8 +26,8 @@ struct Schedule {
     int makespan = 0;
     std::vector<int> starts; // starts[task]
     int lb = 0;
-    int nb_generated = 0;
-    int n_scheduled = 0;
+    int nb_generated = 0; //Total schedules generated
+    int n_scheduled = 0; //Tasks generated
     std::vector<SEvent> events;
     // std::vector<SEvent> events;
     std::string lb_source = "critical_path";
