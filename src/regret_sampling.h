@@ -5,7 +5,7 @@
 #ifndef REGRET_SAMPLING_H
 #define REGRET_SAMPLING_H
 #include <random>
-
+#include <optional>
 #include "SerialSGS.h"
 
 //Regret based sampling for RCSPSP initial repair operator

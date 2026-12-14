@@ -10,6 +10,7 @@
 #include "lbs.h"
 #include "priority_rankings.h"
 #include "ForwardBackward.h"
+#include "optional"
 
 
 RSSerial::RSSerial(RCPSP instance, const std::string& run_type, std::optional<int> seed)
