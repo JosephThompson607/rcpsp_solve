@@ -178,7 +178,8 @@ PYBIND11_MODULE(RCPSPSolve, m) {
              py::arg("instance"), py::arg("run_type") = "update")
         // Releases the GIL; use one ForwardBackward object per thread.
         .def("run", &ForwardBackward::run, py::arg("ranking"),
-             py::call_guard<py::gil_scoped_release>());
+             py::call_guard<py::gil_scoped_release>())
+        .def("repair_run", &ForwardBackward::repair_run, py::arg("ranking"), py::arg("starts"), py::arg("added_edges"),  py::arg("how"));
 
     //Regret based sampling
     m.def("regret_samp_heur", &regret_samp_heur,
