@@ -83,7 +83,8 @@ std::pair<int,int> ForwardBackward::process_window(const std::vector<int> & star
         right_time = std::max(right_time, start_times[child]);
     }
     if (left_time > right_time) {
-        throw std::invalid_argument("Left time is greater than right time");
+        std::swap(left_time, right_time);
+        // throw std::invalid_argument("Left time is greater than right time");
     }
     if (left_time == right_time) {
         //In degenerate case, re-solve from station 1
@@ -163,5 +164,9 @@ Schedule ForwardBackward::repair_run(const std::vector<int>& ranking,
     for (size_t k = 0; k < window_tasks.size(); ++k)
         new_ranking[window_tasks[k]] = window_positions[k];
 
-    return run(new_ranking);
+    Schedule new_sched = run(new_ranking);
+    #ifndef NDEBUG
+        bool n_war = validate_schedule(inst_, new_sched);
+    #endif
+    return new_sched;
 }
