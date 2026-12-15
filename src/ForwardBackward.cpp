@@ -166,7 +166,7 @@ Schedule ForwardBackward::repair_run(const std::vector<int>& ranking,
 
     Schedule new_sched = run(new_ranking);
     #ifndef NDEBUG
-        bool n_war = validate_schedule(inst_, new_sched);
+        int n_war = validate_schedule(inst_, new_sched);
     #endif
     return new_sched;
 }

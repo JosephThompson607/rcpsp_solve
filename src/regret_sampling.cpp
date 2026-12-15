@@ -20,17 +20,19 @@ RSSerial::RSSerial(RCPSP instance, const std::string& run_type, std::optional<in
 }
 
 
-void RSSerial::weights_to_prob(std::vector<int> & weights) {
+std::vector<int> RSSerial::weights_to_prob(std::vector<int> weights) {
+    int min_val = *std::min_element(weights.begin(), weights.end());
     for (int i = 0; i < weights.size(); i++) {
-        weights[i] = (weights[i]*weights[i]);
+        int r = weights[i]-min_val+1;
+        weights[i] = (r*r);
     }
-
+    return weights;
 }
 
 void RSSerial::rs_setup(const std::vector<int> & task_weights) {
     const auto n = static_cast<std::size_t>(inst_.N);
     ranking_ = task_weights;
-    weights_to_prob(ranking_);
+    //weights_to_prob(ranking_);
     hoff_code_.resize(inst_.N);
     elig_ = {};
     elig_weights ={};
@@ -72,7 +74,8 @@ int RSSerial::rs_selection() {
     //Schedule tasks with regret based sampling
     assert(!elig_.empty());
     assert(elig_.size() == elig_weights.size());
-    std::discrete_distribution<> dist(elig_weights.begin(), elig_weights.end());
+    std::vector<int> tmp = weights_to_prob(elig_weights);
+    std::discrete_distribution<> dist(tmp.begin(), tmp.end());
 
     const int idx = static_cast<int>(dist(rng_));
     const int task = elig_[idx];

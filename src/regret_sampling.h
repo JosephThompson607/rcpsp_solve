@@ -14,7 +14,7 @@ class RSSerial: public SerialSGS {
 
         RSSerial(RCPSP instance, const std::string &run_type, std::optional<int> seed);
 
-        static void weights_to_prob(std::vector<int> &weights);
+        static std::vector<int> weights_to_prob(std::vector<int> weights);
 
         void rs_setup(const std::vector<int> &task_priorities);
 
