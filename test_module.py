@@ -2,6 +2,7 @@
 import os
 os.environ["PYTHON_COLORS"] = "0"#Because some reason the nice output isn't playing well with CLion
 import sys
+import numpy as np
 sys.path.append("./cmake-build-debug")
 #sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)))
 import RCPSPSolve as rs
@@ -107,10 +108,79 @@ def test_fb():
 
 
 
+# Upper bounds that follow from the definitions (every column must also be >= 0)
+UPPER = {
+    "par_share_descendants": 1, "par_share_ancestors": 1,
+    "chi_share_descendants": 1, "chi_share_ancestors": 1,
+    "pop_linkage": 2, "solution_distance": 1,
+    "par_max_utilization": 1, "par_avg_utilization": 1,
+    "chi_max_utilization": 1, "chi_avg_utilization": 1,
+    "pair_max_utilization": 2, "pair_avg_utilization": 2,   # two tasks' demand summed
+    "par_pct_compatible": 1, "chi_pct_compatible": 1,
+    "incompatible": 1, "resource_factor": 1,
+    "OS": 1, "DOD": 1, "DOC": 1,
+}
+def run():
+    r = rs.RCPSP(N, DURATIONS, REQUESTS, CAPS, PRECS)
+    # Positional weights; only need to be non-negative for these tests
+    pw = [DURATIONS[i] + sum(DURATIONS[j] for j in r.suc[i]) for i in range(N)]
+    rpw = [DURATIONS[i] + sum(DURATIONS[j] for j in r.pred[i]) for i in range(N)]
+    lb = rs.basic_lb(r)
+    sol = rs.ForwardBackward(r).run(rs.lft_ranking(r))
+    cp = rs.critical_path_info(r)
+    sched = sol                # ADAPT: or sol.schedule / however you get a Schedule
+    names, X = rs.fast_edge_stats(r, PRECS, pw, rpw, sol.makespan, lb, cp, sched)
+    return names, X, lb
+
+
+def test_shape():
+    names, X, _ = run()
+    assert X.shape == (len(PRECS), len(names)), X.shape
+    assert X.dtype == np.float64
+    assert len(set(names)) == len(names), "duplicate column names"
+    print("test_shape ok")
+
+
+def test_parent_child_columns():
+    names, X, _ = run()
+    c = lambda n: X[:, names.index(n)]
+    assert np.array_equal(c("parent"), [e[0] for e in PRECS])
+    assert np.array_equal(c("child"), [e[1] for e in PRECS])
+    # Labels land on the right data: per-task columns must match the instance
+    assert np.array_equal(c("par_t_time"), [DURATIONS[e[0]] for e in PRECS])
+    assert np.array_equal(c("chi_t_time"), [DURATIONS[e[1]] for e in PRECS])
+    assert np.allclose(c("sum_t_time"), c("par_t_time") + c("chi_t_time"))
+    assert np.array_equal(c("par_degree"), c("par_n_dir_sucs") + c("par_n_dir_preds"))
+    assert np.array_equal(c("chi_degree"), c("chi_n_dir_sucs") + c("chi_n_dir_preds"))
+    print("test_parent_child_columns ok")
+
+
+def test_ranges():
+    names, X, _ = run()
+    c = lambda n: X[:, names.index(n)]
+    bad = [n for n, col in zip(names, X.T) if not np.isfinite(col).all()]
+    assert not bad, f"NaN/inf (unset column?): {bad}"
+    bad = [n for n, col in zip(names, X.T) if (col < 0).any()]
+    assert not bad, f"negative values: {bad}"
+    for n, hi in UPPER.items():
+        assert n in names, f"missing column {n}"
+        assert c(n).max() <= hi + 1e-9, f"{n} exceeds {hi}: {c(n).max()}"
+    assert set(np.unique(c("incompatible"))) <= {0.0, 1.0}
+    for p in ("par", "chi", "pair"):
+        assert (c(f"{p}_avg_utilization") <= c(f"{p}_max_utilization") + 1e-9).all(), p
+    assert (c("resource_strength_min") <= c("resource_strength_mean") + 1e-9).all()
+    print("test_ranges ok")
+
+def test_features():
+    test_ranges()
+    test_shape()
+    test_parent_child_columns()
+
 if __name__ == "__main__":
     test_load()
     test_add_then_remove_same_relation()
     test_tracked_adds_then_reset()
     test_get_set_tt()
     test_fb()
+    test_features()
     print("all tests passed")

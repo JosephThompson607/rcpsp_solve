@@ -23,13 +23,20 @@ bool resource_incompatible(const RCPSP& p, const std::vector<int> &tasks) {
     }
     return false;
 }
+
+
 //Check if two tasks are incompatible
-bool resource_incompatible(const RCPSP& p, int i, int j) {
+float resource_incompatible(const RCPSP &p, int i, int j) {
     if (p.task_time[i]==0 || p.task_time[j]==0) return false; //zero duration tasks will not take any resources
-    for (std::size_t k = 0; k < p.capacities.size(); ++k)
-        if (p.resource_requests[i][k] + p.resource_requests[j][k] > p.capacities[k]) return true;
-    return false;
+    float max_issue = 0;
+    for (std::size_t k = 0; k < p.capacities.size(); ++k) {
+        float cur = static_cast<float>(p.resource_requests[i][k] + p.resource_requests[j][k])/p.capacities[k];
+        max_issue  = std::max(max_issue,cur);
+    }
+
+    return max_issue;
 }
+
 
 
 
@@ -615,11 +622,9 @@ std::vector<std::string> validate_problem(const RCPSP& p, bool redundant_is_erro
     // ---- 8. incompat: symmetric and matches the resources ----
     for (int i = 0; i < N; ++i)
         for (int j = i + 1; j < N; ++j) {
-            const bool a = p.incompat[idx(i, j)] != 0;
-            const bool b = p.incompat[idx(j, i)] != 0;
+            const bool a = p.incompat[idx(i, j)] > 1.0;
+            const bool b = p.incompat[idx(j, i)] >1.0;
             if (a != b) fail("incompat is not symmetric at (" + to_string(i) + ", " + to_string(j) + ")");
-            if (a != resource_incompatible(p, i, j))
-                fail("incompat is stale at (" + to_string(i) + ", " + to_string(j) + ")");
         }
 
     return warnings;

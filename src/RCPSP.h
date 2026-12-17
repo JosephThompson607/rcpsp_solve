@@ -19,7 +19,7 @@ struct RCPSP {
     std::vector<std::vector<int>> pred;
     std::vector<std::vector<int>> dir_pred;
     std::vector<std::vector<int>> dir_suc;
-    std::vector<char> incompat;
+    std::vector<float> incompat;
     RCPSP() = default;
 
     RCPSP reverse();
@@ -47,7 +47,8 @@ private:
 RCPSP from_psplib(const std::string &filepath);
 RCPSP reverse_problem(const RCPSP& p) ;
 bool resource_incompatible(const RCPSP& p, const std::vector<int> &tasks);
-bool resource_incompatible(const RCPSP& p, int i, int j);
+
+float resource_incompatible(const RCPSP &p, int i, int j);
 std::vector<int>get_topo_sort(const std::vector<std::vector<int>>& dir_preds, const std::vector<std::vector<int>>& dir_sucs);
 std::vector<std::string> validate_problem(const RCPSP& p, bool redundant_is_error=true);
 // Runs the full validation in debug builds, compiles to nothing when NDEBUG is defined.

@@ -343,24 +343,43 @@ PYBIND11_MODULE(RCPSPSolve, m) {
 
 
 
-    m.def("list_incomparables_rcpsp",
-[](const RCPSP& rcpsp,
-   const std::vector<std::pair<int,int>>& banned_edges,
-   const std::vector<int>& prev_sol,
-   const std::vector<double>& heads,
-   const std::vector<double>& tails,
-   int ub,
-   bool propagate_heads) {
-    return list_incomparables_rcpsp(
-            rcpsp, banned_edges, prev_sol, heads, tails, ub
+        m.def("list_incomparables_rcpsp",
+    [](const RCPSP& rcpsp,
+       const std::vector<std::pair<int,int>>& banned_edges,
+       const std::vector<int>& prev_sol,
+       const std::vector<double>& heads,
+       const std::vector<double>& tails,
+       int ub,
+       bool propagate_heads) {
+        return list_incomparables_rcpsp(
+                rcpsp, banned_edges, prev_sol, heads, tails, ub
+            );
+        },
+        py::arg("RCPSPinstance"),
+        py::arg("banned_edges"),
+        py::arg("prev_sol"),
+        py::arg("heads")= std::vector<double>(),
+        py::arg("tails") = std::vector<double>(),
+        py::arg("ub") = 0,
+        py::arg("propagate_heads") = false
         );
-    },
-    py::arg("RCPSPinstance"),
-    py::arg("banned_edges"),
-    py::arg("prev_sol"),
-    py::arg("heads")= std::vector<double>(),
-    py::arg("tails") = std::vector<double>(),
-    py::arg("ub") = 0,
-    py::arg("propagate_heads") = false
-    );
+    // ---------------------------------------------------------------- Edge feature functions
+
+        m.def("fast_edge_stats", &fast_edge_stats,
+          py::arg("rcpsp"),
+          py::arg("valid_edges"),
+          py::arg("pw"),
+          py::arg("rpw"),
+          py::arg("ub"),
+          py::arg("lb"),
+          py::arg("cp"),
+          py::arg("sched"),
+          R"doc(
+    Compute per-edge features for a set of candidate precedence constraints.
+
+    Returns (names, X): `names` is a list[str] and `X` is a float64 array of shape
+    (len(valid_edges), len(names)), where column k of X corresponds to names[k].
+    valid_edges is a list of [parent, child] pairs.
+    )doc");
+
 }

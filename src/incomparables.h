@@ -11,6 +11,9 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
 #include <pybind11/stl.h>
+
+#include "lbs.h"
+#include "Schedule.h"
 namespace py = pybind11;
 
 
@@ -56,6 +59,15 @@ Incomparables filter_incomparables_rcpsp(
     const std::vector<double>& tails={},
     int ub = 0
 );
+
+std::pair<std::vector<std::string>, py::array_t<double>> fast_edge_stats(const RCPSP& rcpsp,
+                                                                         const std::vector<std::vector<int>>& valid_edges,
+                                                                         const std::vector<double>& pw,
+                                                                         const std::vector<double>& rpw,
+                                                                         int ub,
+                                                                         int lb,
+                                                                         const CriticalPathInfo& cp,
+                                                                         const Schedule& sched);
 // std::pair<std::vector<std::string>, py::array_t<double>>
 // fast_edge_stats(const RCPSP& rcpsp,
 //                 const std::vector<std::vector<int>>& valid_edges,
