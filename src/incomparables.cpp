@@ -19,6 +19,7 @@
 #include "lbs.h"
 #include "Schedule.h"
 #include <functional>
+#include <iostream>
 
 
 namespace py = pybind11;
@@ -216,7 +217,7 @@ Incomparables filter_incomparables_rcpsp(
     // 1-based {a, b}: a before b
     const std::vector<std::pair<int, int>> &banned_edges,
     // 0-based
-    const std::vector<int>& prev_sol,
+    const std::vector<int>& prev_seq,
     const std::vector<double>& heads,
     const std::vector<double>& tails,
     const int ub
@@ -240,7 +241,7 @@ Incomparables filter_incomparables_rcpsp(
         return banned[static_cast<size_t>(a) * n + b] != 0;
     };
     auto try_emit = [&](int x, int y) {
-        if ((prev_sol.empty() || prev_sol[x] > prev_sol[y]) && !is_banned(x, y)) {
+        if ((prev_seq.empty() || prev_seq[x] > prev_seq[y]) && !is_banned(x, y)) {
                 valid_edges.push_back({x , y});
         }
     };
@@ -462,9 +463,12 @@ std::pair<std::vector<std::string>, py::array_t<double>> fast_edge_stats(const R
         pct_compat[task]       = pct_compatible(rcpsp, task);
 
         const double t_time = rcpsp.task_time[task];
+        //Only factor in non-source or sink nodes
+        if (t_time > 0) {
+            max_duration = std::max(max_duration, t_time);
+            min_duration = std::min(min_duration, t_time);
+        }
 
-        max_duration = std::max(max_duration, t_time);
-        min_duration = std::min(min_duration, t_time);
 
         const size_t n_pred = rcpsp.pred[task].size();
         total_predecessors += n_pred;
@@ -488,7 +492,6 @@ std::pair<std::vector<std::string>, py::array_t<double>> fast_edge_stats(const R
     const double rs_min        = rs.second;
     const double rf            = resource_factor(rcpsp);
     const double res_lb_div_cp = static_cast<double>(capacity_bound(rcpsp)) / (cp.f_len + 0.00001);
-
     const double gap         = (static_cast<double>(ub) - cp.f_len) / (cp.f_len + 0.00001);
     const double max_dur     = max_duration;
     const double min_dur     = min_duration;

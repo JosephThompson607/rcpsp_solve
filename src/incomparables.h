@@ -54,7 +54,7 @@ Incomparables filter_incomparables_rcpsp(
     // 1-based {a, b}: a before b
     const std::vector<std::pair<int, int>> &banned_edges = {},
     // 0-based
-    const std::vector<int>& prev_sol = {},
+    const std::vector<int>& prev_seq = {},
     const std::vector<double>& heads={},
     const std::vector<double>& tails={},
     int ub = 0

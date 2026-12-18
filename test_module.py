@@ -7,22 +7,23 @@ sys.path.append("./cmake-build-debug")
 #sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)))
 import RCPSPSolve as rs
 
-# Test instance: 6 tasks, 0 = dummy source, 5 = dummy sink, tasks 1-4 are parallel.
-#
-#        /-> 1 -\
-#   0 --+--> 2 --+--> 5
-#        \-> 3 -/ (and 4)
-#
-# One resource, capacity 2.
-N = 6
-DURATIONS = [0, 2, 3, 1, 2, 0]
-REQUESTS = [[0], [1], [1], [2], [1], [0]]
-CAPS = [2]
-PRECS = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (2, 5), (3, 5), (4, 5)]
-
 
 def make():
-    return rs.RCPSP(N, DURATIONS, REQUESTS, CAPS, PRECS)
+    # Test instance: 6 tasks, 0 = dummy source, 5 = dummy sink, tasks 1-4 are parallel.
+    #
+    #        /-> 1 -\
+    #   0 --+--> 2 --+--> 5
+    #        \-> 3 -/ (and 4)
+    #
+    # One resource, capacity 2.
+    N = 6
+    DURATIONS = [0, 2, 3, 1, 2, 0]
+    REQUESTS = [[0], [1], [1], [2], [1], [0]]
+    CAPS = [2]
+    PRECS = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (2, 5), (3, 5), (4, 5)]
+
+
+    return rs.RCPSP(N, DURATIONS, REQUESTS, CAPS, PRECS), N, DURATIONS, REQUESTS, CAPS, PRECS
 
 
 def snap(r):
@@ -38,7 +39,7 @@ def snap(r):
 
 
 def test_load():
-    r = make()
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
     assert r.N == N and list(r.task_time) == DURATIONS and list(r.capacities) == CAPS
     # Hand-checked: task 5 has 4 direct predecessors and 0..4 as closure predecessors.
     assert sorted(r.dir_pred[5]) == [1, 2, 3, 4]
@@ -49,7 +50,7 @@ def test_load():
 
 
 def test_add_then_remove_same_relation():
-    r = make()
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
     original = snap(r)
     assert r.add_precedence_relation([1, 2], False) is True
     assert r.prec_mat[1 * N + 2] == 1 and r.t_close_mat[1 * N + 2] == 1
@@ -68,7 +69,7 @@ def test_add_then_remove_same_relation():
 
 
 def test_tracked_adds_then_reset():
-    r = make()
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
     original = snap(r)
 
     # Chain 1 -> 2 -> 3 -> 4, all tracked
@@ -86,7 +87,7 @@ def test_tracked_adds_then_reset():
     print("test_tracked_adds_then_reset ok")
 
 def test_get_set_tt():
-    r = make()
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
 
     assert r.get_tt(2 )==3, 'unexpected task time for task 2'
     r.set_tt(2,10)
@@ -95,7 +96,7 @@ def test_get_set_tt():
 
 
 def test_fb():
-    r = make()
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
     fb = rs.ForwardBackward(r)
     lb = rs.basic_lb(r)
     ranking = rs.lft_ranking(r)
@@ -105,6 +106,122 @@ def test_fb():
     assert new_dict != {}
     assert lb <= sol.makespan, "UB< LB"
     print("fb test ok")
+
+
+def test_304_9():
+    N = 32
+
+    DURATIONS = [
+        0,  # 1
+        4,  # 2
+        8,  # 3
+        10, # 4
+        8,  # 5
+        4,  # 6
+        9,  # 7
+        2,  # 8
+        2,  # 9
+        2,  # 10
+        3,  # 11
+        4,  # 12
+        8,  # 13
+        1,  # 14
+        4,  # 15
+        1,  # 16
+        9,  # 17
+        10, # 18
+        6,  # 19
+        5,  # 20
+        3,  # 21
+        6,  # 22
+        10, # 23
+        1,  # 24
+        2,  # 25
+        3,  # 26
+        6,  # 27
+        3,  # 28
+        4,  # 29
+        8,  # 30
+        3,  # 31
+        0   # 32
+    ]
+
+    REQUESTS = [
+        [0, 0, 0, 0],  # 1
+        [0, 10, 0, 0], # 2
+        [0, 0, 0, 5],  # 3
+        [0, 4, 0, 0],  # 4
+        [0, 0, 3, 0],  # 5
+        [0, 0, 2, 0],  # 6
+        [9, 0, 0, 0],  # 7
+        [0, 0, 9, 0],  # 8
+        [2, 0, 0, 0],  # 9
+        [0, 0, 8, 0],  # 10
+        [0, 2, 0, 0],  # 11
+        [0, 7, 0, 0],  # 12
+        [6, 0, 0, 0],  # 13
+        [9, 0, 0, 0],  # 14
+        [10, 0, 0, 0],# 15
+        [10, 0, 0, 0],# 16
+        [0, 0, 2, 0],  # 17
+        [0, 3, 0, 0],  # 18
+        [0, 6, 0, 0],  # 19
+        [3, 0, 0, 0],  # 20
+        [0, 0, 0, 6],  # 21
+        [2, 0, 0, 0],  # 22
+        [0, 0, 10, 0], # 23
+        [5, 0, 0, 0],  # 24
+        [0, 0, 0, 3],  # 25
+        [0, 0, 7, 0],  # 26
+        [9, 0, 0, 0],  # 27
+        [0, 10, 0, 0], # 28
+        [0, 0, 0, 7],  # 29
+        [0, 0, 10, 0], # 30
+        [0, 0, 1, 0],  # 31
+        [0, 0, 0, 0]   # 32
+    ]
+
+    CAPS = [24, 14, 17, 11]
+
+    PRECS = [
+        (0, 1), (0, 2), (0, 3),
+        (1, 4), (1, 5), (1, 7),
+        (2, 9), (2, 14), (2, 21),
+        (3, 6), (3, 22),
+        (4, 10),
+        (5, 8), (5, 10), (5, 11),
+        (6, 25),
+        (7, 15), (7, 17), (7, 23),
+        (8, 27),
+        (9, 18),
+        (10, 25),
+        (11, 12), (11, 13),
+        (12, 16), (12, 29),
+        (13, 18),
+        (14, 27),
+        (15, 20), (15, 28),
+        (16, 21),
+        (17, 19), (17, 26),
+        (18, 24),
+        (19, 27), (19, 28),
+        (20, 25),
+        (21, 30),
+        (22, 30),
+        (23, 24), (23, 30),
+        (24, 26), (24, 28),
+        (25, 26),
+        (26, 29),
+        (27, 28),
+        (28, 31),
+        (29, 31),
+        (30, 31)
+    ]
+    p  = rs.RCPSP(N, DURATIONS, REQUESTS, CAPS, PRECS)
+
+    sol = rs.regret_samp_heur(p, 42)
+    lb = rs.basic_lb(p)
+    assert lb <= 38, f"LB greater than known optimal makespan (38) LB:{lb}"
+    assert lb <= sol.makespan, f"UB {sol.makespan} greater than LB {lb} from basic lb"
 
 
 
@@ -121,7 +238,7 @@ UPPER = {
     "OS": 1, "DOD": 1, "DOC": 1,
 }
 def run():
-    r = rs.RCPSP(N, DURATIONS, REQUESTS, CAPS, PRECS)
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
     # Positional weights; only need to be non-negative for these tests
     pw = [DURATIONS[i] + sum(DURATIONS[j] for j in r.suc[i]) for i in range(N)]
     rpw = [DURATIONS[i] + sum(DURATIONS[j] for j in r.pred[i]) for i in range(N)]
@@ -134,6 +251,7 @@ def run():
 
 
 def test_shape():
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
     names, X, _ = run()
     assert X.shape == (len(PRECS), len(names)), X.shape
     assert X.dtype == np.float64
@@ -142,6 +260,7 @@ def test_shape():
 
 
 def test_parent_child_columns():
+    r, N, DURATIONS, REQUESTS, CAPS, PRECS = make()
     names, X, _ = run()
     c = lambda n: X[:, names.index(n)]
     assert np.array_equal(c("parent"), [e[0] for e in PRECS])
@@ -183,4 +302,5 @@ if __name__ == "__main__":
     test_get_set_tt()
     test_fb()
     test_features()
+    test_304_9()
     print("all tests passed")

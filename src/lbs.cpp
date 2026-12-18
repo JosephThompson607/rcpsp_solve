@@ -13,7 +13,9 @@
 #include <utility>
 #include <cmath>
 #include <csignal>
+#include <iostream>
 #include <numeric>
+#include <__ostream/basic_ostream.h>
 
 //Turns integer to size_t to avoid annoying warnings
 std::size_t idx(int i) { return static_cast<std::size_t>(i); }
@@ -365,10 +367,10 @@ int path_lb3(const RCPSP &p, const CriticalPathInfo &cp, const std::vector<int> 
                 //If not in tasks window, not interesting
                 continue;
             }
-            const bool related = p.t_close_mat[static_cast<std::size_t>(task) * p.N + j]
-                  || p.t_close_mat[static_cast<std::size_t>(j) * p.N + task];
+            const bool related = p.is_pred(task, j)
+                  ||p.is_pred(j, task);
 
-            if (p.incompat[task * p.N + j] ||related) {
+            if (p.incompat[task * p.N + j] > 1.0 ||related) {
                 //Incompatible tasks, reset current window
                 seq_lengths[j] = 0 ;
             }
