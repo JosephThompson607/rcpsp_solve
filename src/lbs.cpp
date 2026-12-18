@@ -15,7 +15,7 @@
 #include <csignal>
 #include <iostream>
 #include <numeric>
-#include <__ostream/basic_ostream.h>
+// #include <ostream/basic_ostream.h>
 
 //Turns integer to size_t to avoid annoying warnings
 std::size_t idx(int i) { return static_cast<std::size_t>(i); }
